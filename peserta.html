@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Peserta — Mutabaah Kembaranas III 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { fontFamily: { sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'], arabic: ['Amiri', 'serif'] } } }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <style>
+        .public-bg {
+            background-color: #eefbf5;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.18) 0px, transparent 42%),
+                radial-gradient(at 100% 0%, rgba(245, 158, 11, 0.15) 0px, transparent 40%),
+                radial-gradient(at 100% 100%, rgba(14, 165, 233, 0.12) 0px, transparent 42%);
+            background-attachment: fixed;
+        }
+        .dark .public-bg {
+            background-color: #060a14;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.20) 0px, transparent 45%),
+                radial-gradient(at 100% 10%, rgba(245, 158, 11, 0.12) 0px, transparent 42%);
+        }
+        .bento-card { background: rgba(255,255,255,0.92); backdrop-filter: blur(14px); border: 1px solid rgba(226,232,240,0.9); box-shadow: 0 4px 24px -6px rgba(15,23,42,0.06); }
+        .dark .bento-card { background: rgba(17,24,39,0.88); border: 1px solid rgba(255,255,255,0.08); }
+        .nav-active { background: #059669; color: #fff !important; box-shadow: 0 8px 18px -6px rgba(5,150,105,0.5); }
+        .subtab-active { background: #059669; color: #fff !important; box-shadow: 0 6px 14px -4px rgba(5,150,105,0.4); }
+        @keyframes ticker { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+        .ticker-text { display: inline-block; white-space: nowrap; animation: ticker 22s linear infinite; }
+
+        /* Sidebar hanya tampil sebagai drawer pada mode mobile (< 1024px) */
+        @media (max-width: 1023px) {
+            #peserta-sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                z-index: 60;
+                transform: translateX(-100%);
+                transition: transform 0.25s ease;
+                box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.35);
+            }
+            #peserta-sidebar.mobile-open {
+                transform: translateX(0);
+            }
+        }
+        @media print { .no-print { display: none !important; } body { background: #fff !important; } #certificate-canvas { border: 4px solid #d97706 !important; box-shadow: none !important; } }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen public-bg text-slate-800 dark:text-slate-100 pb-24 lg:pb-10 transition-colors">
+
+    <!-- BACKDROP OVERLAY MOBILE SIDEBAR -->
+    <div id="peserta-sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="hidden lg:hidden fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 no-print"></div>
+
+    <!-- SIDEBAR KIRI (KHUSUS MODE MOBILE) -->
+    <aside id="peserta-sidebar" class="flex lg:hidden flex-col w-64 shrink-0 h-screen backdrop-blur-xl bg-white/95 dark:bg-slate-950/95 border-r border-slate-200/70 dark:border-slate-800/70 no-print">
+        <div class="h-16 px-4 border-b border-slate-200/70 dark:border-slate-800/70 flex items-center justify-between gap-2">
+            <button onclick="switchTab('myhistory');toggleMobileSidebar(false)" class="flex items-center gap-2.5 text-left min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-md"><i class="fa-solid fa-user-check"></i></div>
+                <div class="leading-tight truncate">
+                    <div class="font-extrabold text-xs truncate">Portal Peserta</div>
+                    <div id="sb-agenda-name" class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate">KEMBARANAS III</div>
+                </div>
+            </button>
+            <button onclick="toggleMobileSidebar(false)" title="Tutup Menu" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+            <div class="px-3 pt-1 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400">Menu Peserta</div>
+            <button onclick="switchTab('myhistory');toggleMobileSidebar(false)" id="stab-myhistory" class="nav-active w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-3 transition"><i class="fa-solid fa-house w-4 text-center"></i><span>Home</span></button>
+            <button onclick="switchTab('form');toggleMobileSidebar(false)" id="stab-form" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 flex items-center gap-3 transition"><i class="fa-solid fa-pen-nib w-4 text-center"></i><span>Isi Mutabaah</span></button>
+            <button onclick="switchTab('dashboard');toggleMobileSidebar(false)" id="stab-dashboard" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 flex items-center gap-3 transition"><i class="fa-solid fa-medal w-4 text-center"></i><span>Prestasi</span></button>
+            <button onclick="switchTab('rundown');toggleMobileSidebar(false)" id="stab-rundown" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 flex items-center gap-3 transition"><i class="fa-solid fa-calendar-check w-4 text-center"></i><span>Jadwal</span></button>
+            <button onclick="switchTab('certificate');toggleMobileSidebar(false)" id="stab-certificate" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 flex items-center gap-3 transition"><i class="fa-solid fa-award w-4 text-center"></i><span>Sertifikat Digital</span></button>
+
+            <div class="px-3 pt-4 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400">Ibadah & Akses Cepat</div>
+            <a href="https://quran.kemenag.go.id/" target="_blank" rel="noopener noreferrer" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 flex items-center gap-3 transition"><i class="fa-solid fa-book-quran w-4 text-center text-teal-600"></i><span>Al-Qur'an Digital</span></a>
+            <a href="https://almatsurat.com/" target="_blank" rel="noopener noreferrer" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 flex items-center gap-3 transition"><i class="fa-solid fa-hands-praying w-4 text-center text-amber-500"></i><span>Al-Ma'tsurat</span></a>
+            <button onclick="toggleMobileSidebar(false);openTasbihModal()" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 flex items-center gap-3 transition"><i class="fa-solid fa-circle-dot w-4 text-center text-emerald-600"></i><span>Tasbih Digital</span></button>
+            <button onclick="toggleMobileSidebar(false);openJadwalSalatModal()" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 flex items-center gap-3 transition"><i class="fa-solid fa-mosque w-4 text-center text-amber-500"></i><span>Jadwal Salat</span></button>
+            <a href="https://salawat.com/id/" target="_blank" rel="noopener noreferrer" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 flex items-center gap-3 transition"><i class="fa-solid fa-hands-holding-circle w-4 text-center text-violet-500"></i><span>Salawat Digital</span></a>
+
+            <div class="pt-4 mt-4 border-t border-slate-200 dark:border-slate-800 space-y-1">
+                <a href="index.html" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 flex items-center gap-3 transition"><i class="fa-solid fa-globe w-4 text-center text-sky-500"></i><span>Portal Publik</span></a>
+                <button onclick="logout()" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 flex items-center gap-3 transition"><i class="fa-solid fa-right-from-bracket w-4 text-center"></i><span>Keluar Akun</span></button>
+            </div>
+        </nav>
+    </aside>
+
+    <!-- HEADER -->
+    <header class="sticky top-0 z-30 backdrop-blur-xl bg-white/85 dark:bg-slate-950/85 border-b border-slate-200 dark:border-slate-800 no-print">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+            <button onclick="switchTab('myhistory')" class="flex items-center gap-3 text-left">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-500 text-white flex items-center justify-center shadow-lg"><i class="fa-solid fa-compass text-lg"></i></div>
+                <div class="leading-tight">
+                    <div class="font-extrabold text-sm sm:text-base flex items-center gap-1.5"><span id="hdr-agenda">KEMBARANAS III</span><span class="text-[10px] font-black bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded-md">2026</span></div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">Portal Peserta • PPIM Nasional</div>
+                </div>
+            </button>
+            <nav class="hidden lg:flex items-center bg-slate-100 dark:bg-slate-900 p-1 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                <button onclick="switchTab('myhistory')" id="tab-myhistory" class="nav-active px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-house"></i> Home</button>
+                <button onclick="switchTab('form')" id="tab-form" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5"><i class="fa-solid fa-pen-nib"></i> Isi Mutabaah</button>
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5"><i class="fa-solid fa-medal"></i> Prestasi</button>
+                <button onclick="switchTab('rundown')" id="tab-rundown" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5"><i class="fa-solid fa-calendar-check"></i> Jadwal</button>
+                <button onclick="switchTab('certificate')" id="tab-certificate" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5"><i class="fa-solid fa-award"></i> Sertifikat</button>
+            </nav>
+            <div class="flex items-center gap-2">
+                <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Online</span>
+                <button onclick="toggleDarkMode()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center"><i id="theme-icon" class="fa-solid fa-moon text-xs"></i></button>
+                <button onclick="switchTab('myhistory')" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-right-to-bracket text-[11px]"></i> <span id="hdr-username">peserta1</span></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- INFO TICKER -->
+    <div class="max-w-6xl mx-auto px-4 mt-4 no-print">
+        <div class="bg-amber-400/95 text-slate-950 rounded-2xl px-3 py-2 flex items-center gap-3 overflow-hidden shadow-sm">
+            <span class="bg-slate-950 text-amber-300 text-[10px] font-black uppercase px-2 py-0.5 rounded-lg shrink-0">INFO</span>
+            <div class="overflow-hidden w-full"><div id="broadcast-text" class="ticker-text text-xs font-bold">Selamat Datang di Portal Peserta Kembaranas III 2026 & PPIM Nasional! Mohon mengisi mutabaah yaumiyah setiap hari sebelum pukul 22.00 WIB.</div></div>
+        </div>
+    </div>
+
+    <!-- KONTEN UTAMA -->
+    <main class="max-w-6xl mx-auto px-4 mt-6 space-y-6">
+        <!-- HOME PESERTA -->
+        <section id="sec-myhistory" class="space-y-5">
+            <!-- BANNER PROFIL -->
+            <div class="rounded-3xl bg-gradient-to-r from-[#047857] via-[#0d6e66] to-[#0e5c6b] text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center shrink-0"><i class="fa-solid fa-user-check text-2xl"></i></div>
+                    <div>
+                        <div class="text-[11px] font-bold uppercase text-emerald-200 tracking-wide">Portal Peserta Aktif</div>
+                        <h2 id="profile-nama" class="text-2xl font-extrabold leading-tight">Nama Peserta</h2>
+                        <p id="profile-meta" class="text-xs text-emerald-100/90 mt-0.5">Regu • Kwarda</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="switchTab('form')" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow-sm"><i class="fa-solid fa-pen-nib"></i> Isi Mutabaah</button>
+                    <button onclick="switchTab('certificate')" class="px-4 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-award"></i> Sertifikat</button>
+                    <button onclick="logout()" class="px-4 py-2.5 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-right-from-bracket"></i> Keluar</button>
+                </div>
+            </div>
+
+            <!-- SUB-TAB PESERTA -->
+            <div class="flex flex-wrap gap-2">
+                <button onclick="switchSubTab('riwayat')" id="ptab-riwayat" class="subtab-active px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition"><i class="fa-solid fa-chart-line"></i> Riwayat & Grafik</button>
+                <button onclick="switchSubTab('target')" id="ptab-target" class="bento-card px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 transition"><i class="fa-solid fa-bullseye"></i> Target Saya</button>
+                <button onclick="switchSubTab('jurnal')" id="ptab-jurnal" class="bento-card px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 transition"><i class="fa-solid fa-book-open"></i> Jurnal Muhasabah</button>
+                <button onclick="switchSubTab('rapor')" id="ptab-rapor" class="bento-card px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 transition"><i class="fa-solid fa-file-lines"></i> Rapor Mini</button>
+            </div>
+
+            <!-- SUB: RIWAYAT & GRAFIK -->
+            <div id="psec-riwayat" class="space-y-5">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div class="bento-card rounded-2xl p-4 flex items-center justify-between gap-2"><div><div class="text-[11px] font-bold text-slate-500">Setoran</div><div id="st-count" class="text-2xl font-black mt-1">0</div></div><div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-paper-plane text-lg"></i></div></div>
+                    <div class="bento-card rounded-2xl p-4 flex items-center justify-between gap-2"><div><div class="text-[11px] font-bold text-slate-500">Total Skor</div><div id="st-score" class="text-2xl font-black mt-1">0</div></div><div class="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0"><i class="fa-solid fa-star text-lg"></i></div></div>
+                    <div class="bento-card rounded-2xl p-4 flex items-center justify-between gap-2"><div><div class="text-[11px] font-bold text-slate-500">Tilawah</div><div id="st-tilawah" class="text-2xl font-black mt-1">0 Hal</div></div><div class="w-11 h-11 rounded-xl bg-teal-500/15 text-teal-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-book-quran text-lg"></i></div></div>
+                    <div class="bento-card rounded-2xl p-4 flex items-center justify-between gap-2"><div><div class="text-[11px] font-bold text-slate-500">Infaq</div><div id="st-infaq" class="text-2xl font-black mt-1">Rp 0</div></div><div class="w-11 h-11 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0"><i class="fa-solid fa-hand-holding-heart text-lg"></i></div></div>
+                </div>
+
+                <div class="bento-card rounded-3xl p-5 overflow-x-auto">
+                    <h3 class="text-sm font-extrabold mb-3">Riwayat Setoran Pribadi</h3>
+                    <table class="w-full text-left text-xs"><thead class="text-[10px] uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800"><tr><th class="p-2.5">Tanggal</th><th class="p-2.5 text-center">Skor</th><th class="p-2.5 text-center">Tilawah</th><th class="p-2.5 text-right">Infaq</th><th class="p-2.5 text-center">Predikat</th></tr></thead><tbody id="my-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody></table>
+                </div>
+            </div>
+
+            <!-- SUB: TARGET SAYA -->
+            <div id="psec-target" class="hidden bento-card rounded-3xl p-5 sm:p-6 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-extrabold flex items-center gap-2"><i class="fa-solid fa-bullseye text-emerald-600"></i> Target Ibadah Mutabaah</h3>
+                        <p class="text-[11px] text-slate-500">Atur target pribadi sesuai seluruh item amalan Mutabaah Yaumiyah.</p>
+                    </div>
+                    <button onclick="saveTarget()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm"><i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Target</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div><label class="text-[10px] font-extrabold text-slate-500 uppercase"><i class="fa-solid fa-mosque text-sky-500 mr-1"></i> Shalat Berjamaah</label><input type="number" id="tgt-fardhu" value="20" min="1" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"></div>
+                    <div><label class="text-[10px] font-extrabold text-slate-500 uppercase"><i class="fa-solid fa-hands-praying text-violet-500 mr-1"></i> Shalat Sunnah</label><input type="number" id="tgt-sunnah" value="12" min="1" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"></div>
+                    <div><label class="text-[10px] font-extrabold text-slate-500 uppercase"><i class="fa-solid fa-book-quran text-teal-600 mr-1"></i> Tilawah (Hal)</label><input type="number" id="tgt-tilawah" value="20" min="1" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"></div>
+                    <div><label class="text-[10px] font-extrabold text-slate-500 uppercase"><i class="fa-solid fa-heart text-amber-500 mr-1"></i> Dzikir / Matsurat</label><input type="number" id="tgt-dzikir" value="8" min="1" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"></div>
+                    <div><label class="text-[10px] font-extrabold text-slate-500 uppercase"><i class="fa-solid fa-hand-holding-heart text-rose-500 mr-1"></i> Infaq (Rp)</label><input type="number" id="tgt-infaq" value="20000" min="1000" step="1000" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="flex justify-between text-xs font-bold mb-1.5"><span><i class="fa-solid fa-mosque text-sky-500 mr-1"></i> Shalat Fardhu Berjamaah</span><span id="prog-fardhu-lbl">0 / 20</span></div><div class="h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div id="prog-fardhu-bar" class="h-full bg-sky-500 rounded-full transition-all" style="width:0%"></div></div></div>
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="flex justify-between text-xs font-bold mb-1.5"><span><i class="fa-solid fa-hands-praying text-violet-500 mr-1"></i> Shalat Sunnah</span><span id="prog-sunnah-lbl">0 / 12</span></div><div class="h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div id="prog-sunnah-bar" class="h-full bg-violet-500 rounded-full transition-all" style="width:0%"></div></div></div>
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="flex justify-between text-xs font-bold mb-1.5"><span><i class="fa-solid fa-book-quran text-teal-600 mr-1"></i> Tilawah Al-Qur'an</span><span id="prog-tilawah-lbl">0 / 20 Hal</span></div><div class="h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div id="prog-tilawah-bar" class="h-full bg-teal-500 rounded-full transition-all" style="width:0%"></div></div></div>
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="flex justify-between text-xs font-bold mb-1.5"><span><i class="fa-solid fa-heart text-amber-500 mr-1"></i> Dzikir & Al-Matsurat</span><span id="prog-dzikir-lbl">0 / 8</span></div><div class="h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div id="prog-dzikir-bar" class="h-full bg-amber-500 rounded-full transition-all" style="width:0%"></div></div></div>
+                    <div class="sm:col-span-2 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="flex justify-between text-xs font-bold mb-1.5"><span><i class="fa-solid fa-hand-holding-heart text-rose-500 mr-1"></i> Infaq Subuh</span><span id="prog-infaq-lbl">Rp 0 / Rp 20.000</span></div><div class="h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div id="prog-infaq-bar" class="h-full bg-rose-500 rounded-full transition-all" style="width:0%"></div></div></div>
+                </div>
+            </div>
+
+            <!-- SUB: JURNAL MUHASABAH -->
+            <div id="psec-jurnal" class="hidden bento-card rounded-3xl p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-extrabold flex items-center gap-2"><i class="fa-solid fa-book-open text-amber-500"></i> Jurnal Muhasabah Harian</h3>
+                        <p class="text-[11px] text-slate-500">Refleksikan suasana hati, rasa syukur, evaluasi, dan rencana kebaikanmu.</p>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[10px] font-extrabold text-slate-500 uppercase">Suasana Hati Hari Ini</label>
+                    <div class="flex flex-wrap gap-2" id="mood-selector">
+                        <button type="button" onclick="selectMood('😊 Bahagia')" class="mood-btn px-3 py-1.5 rounded-xl border border-emerald-500 bg-emerald-500/15 text-xs font-bold">😊 Bahagia</button>
+                        <button type="button" onclick="selectMood('🤲 Bersyukur')" class="mood-btn px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold">🤲 Bersyukur</button>
+                        <button type="button" onclick="selectMood('🔥 Bersemangat')" class="mood-btn px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold">🔥 Bersemangat</button>
+                        <button type="button" onclick="selectMood('😌 Tenang')" class="mood-btn px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold">😌 Tenang</button>
+                        <button type="button" onclick="selectMood('😔 Perlu Evaluasi')" class="mood-btn px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold">😔 Perlu Evaluasi</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div><label class="text-[10px] font-extrabold text-emerald-600 uppercase">Rasa Syukur Hari Ini</label><textarea id="jurnal-syukur" rows="2" placeholder="Hal yang paling disyukuri hari ini..." class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-emerald-500"></textarea></div>
+                    <div><label class="text-[10px] font-extrabold text-rose-500 uppercase">Evaluasi Hari Ini</label><textarea id="jurnal-evaluasi" rows="2" placeholder="Hal yang masih kurang dan perlu diperbaiki..." class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-rose-500"></textarea></div>
+                    <div><label class="text-[10px] font-extrabold text-sky-600 uppercase">Target Hari Ini</label><input id="jurnal-target-today" placeholder="Contoh: Tilawah 5 halaman & Dhuha 4 rakaat" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-sky-500"></div>
+                    <div><label class="text-[10px] font-extrabold text-amber-600 uppercase">Rencana Target Besok</label><input id="jurnal-target-tomorrow" placeholder="Contoh: Bangun Qiyamullail & Infaq Subuh" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-amber-500"></div>
+                </div>
+                <button onclick="saveJurnal()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md"><i class="fa-solid fa-floppy-disk"></i> Simpan Jurnal Muhasabah</button>
+                <div id="jurnal-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1"></div>
+            </div>
+
+            <!-- SUB: RAPOR MINI FULL POWER -->
+            <div id="psec-rapor" class="hidden space-y-4">
+                <div class="flex justify-end no-print">
+                    <button onclick="window.print()" class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-xs font-extrabold shadow-lg flex items-center gap-2"><i class="fa-solid fa-file-pdf"></i> Cetak / Simpan PDF</button>
+                </div>
+                <div id="rapor-print-area" class="rounded-3xl overflow-hidden shadow-2xl border-2 border-emerald-500/30 bg-white dark:bg-[#0f172a]">
+                    <div class="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-[10px] font-black uppercase tracking-wider mb-2"><i class="fa-solid fa-sparkles"></i> Rapor Perkembangan Pribadi</span>
+                            <h3 class="text-2xl sm:text-3xl font-black" id="rapor-nama">Nama Peserta</h3>
+                            <p class="text-xs text-emerald-100 mt-0.5" id="rapor-meta">Regu • Kwarda</p>
+                        </div>
+                        <div class="bg-white/15 backdrop-blur-md rounded-2xl p-4 text-center border border-white/25 min-w-[140px]">
+                            <div class="text-[10px] font-bold uppercase text-emerald-100">Rata-rata Skor</div>
+                            <div id="rapor-avg" class="text-4xl font-black leading-none my-1">0</div>
+                            <div id="rapor-pred" class="text-[11px] font-extrabold text-amber-200">Peserta Aktif</div>
+                        </div>
+                    </div>
+                    <div class="p-6 sm:p-8 space-y-5">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                            <div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/50 dark:to-teal-950/50 border border-emerald-200 dark:border-emerald-800/60"><div class="text-emerald-700 dark:text-emerald-400 font-bold flex items-center gap-1.5"><i class="fa-solid fa-paper-plane"></i> Total Setoran</div><div id="rapor-count" class="text-2xl font-black mt-1">0</div></div>
+                            <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/50 dark:to-orange-950/50 border border-amber-200 dark:border-amber-800/60"><div class="text-amber-700 dark:text-amber-400 font-bold flex items-center gap-1.5"><i class="fa-solid fa-star"></i> Total Skor</div><div id="rapor-total-score" class="text-2xl font-black mt-1">0</div></div>
+                            <div class="p-4 rounded-2xl bg-gradient-to-br from-teal-50 to-cyan-50 dark:from-teal-950/50 dark:to-cyan-950/50 border border-teal-200 dark:border-teal-800/60"><div class="text-teal-700 dark:text-teal-400 font-bold flex items-center gap-1.5"><i class="fa-solid fa-book-quran"></i> Tilawah</div><div id="rapor-tilawah" class="text-2xl font-black mt-1">0 Hal</div></div>
+                            <div class="p-4 rounded-2xl bg-gradient-to-br from-rose-50 to-pink-50 dark:from-rose-950/50 dark:to-pink-950/50 border border-rose-200 dark:border-rose-800/60"><div class="text-rose-700 dark:text-rose-400 font-bold flex items-center gap-1.5"><i class="fa-solid fa-hand-holding-heart"></i> Infaq</div><div id="rapor-infaq" class="text-xl font-black mt-1">Rp 0</div></div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+                                <h4 class="text-xs font-extrabold uppercase text-sky-600 flex items-center gap-1.5"><i class="fa-solid fa-chart-pie"></i> Analisis Otomatis</h4>
+                                <p id="rapor-analysis" class="text-xs leading-relaxed text-slate-600 dark:text-slate-300">Belum ada data untuk dianalisis. Mulailah mengisi Mutabaah dan Jurnal Muhasabah harianmu!</p>
+                            </div>
+                            <div class="p-5 rounded-2xl bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600 text-white space-y-2 shadow-lg">
+                                <h4 class="text-xs font-extrabold uppercase text-violet-100 flex items-center gap-1.5"><i class="fa-solid fa-quote-left"></i> Pesan & Kata Bijak</h4>
+                                <p id="rapor-quote" class="text-xs sm:text-sm italic font-semibold leading-relaxed">"Sedikit yang istiqomah jauh lebih dicintai Allah daripada banyak namun terputus. Teruslah melangkah, versi terbaik dirimu sedang dibentuk hari ini!"</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PERINGKAT -->
+        <section id="sec-dashboard" class="hidden space-y-5">
+            <div class="bento-card rounded-3xl p-5 overflow-x-auto">
+                <h3 class="text-sm font-extrabold mb-3"><i class="fa-solid fa-trophy text-amber-500 mr-1"></i> Top 10 Peserta Terbaik</h3>
+                <table class="w-full text-left text-xs"><thead class="text-[10px] uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800"><tr><th class="p-2.5 text-center">#</th><th class="p-2.5">Nama</th><th class="p-2.5">Regu / Kwarda</th><th class="p-2.5 text-center">Skor</th><th class="p-2.5 text-center">Predikat</th></tr></thead><tbody id="leaderboard-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody></table>
+            </div>
+        </section>
+
+        <!-- JADWAL -->
+        <section id="sec-rundown" class="hidden space-y-5">
+            <div class="flex gap-2 overflow-x-auto pb-1">
+                <button onclick="switchRundownDay(1)" id="rd-day-1" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white">Hari 1</button>
+                <button onclick="switchRundownDay(2)" id="rd-day-2" class="px-4 py-2 rounded-xl text-xs font-bold bento-card">Hari 2</button>
+                <button onclick="switchRundownDay(3)" id="rd-day-3" class="px-4 py-2 rounded-xl text-xs font-bold bento-card">Hari 3</button>
+                <button onclick="switchRundownDay(4)" id="rd-day-4" class="px-4 py-2 rounded-xl text-xs font-bold bento-card">Hari 4</button>
+            </div>
+            <div id="rundown-schedule-container" class="bento-card rounded-3xl p-5 space-y-3"></div>
+        </section>
+
+        <!-- FORM MUTABAAH -->
+        <section id="sec-form" class="hidden space-y-5">
+            <!-- HERO & SKOR -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-8 rounded-3xl bg-gradient-to-br from-[#047857] via-[#0d6e66] to-[#0b4f54] text-white p-6 sm:p-7 relative overflow-hidden shadow-xl flex flex-col justify-center">
+                    <span class="inline-flex w-fit items-center px-3 py-1 rounded-full bg-white/15 text-emerald-100 text-[11px] font-bold mb-2">Full Color Edition</span>
+                    <p class="font-arabic text-2xl text-amber-300 leading-relaxed">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</p>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold mt-1">Mutabaah Yaumiyah Peserta</h2>
+                    <p class="text-xs sm:text-sm text-emerald-100/90 mt-2 max-w-xl">Laporkan amalan harianmu dengan jujur dan istiqomah. Setiap poin yang tercatat membantu memantau perkembangan karakter Pandu Islam.</p>
+                    <div class="font-arabic text-8xl text-white/10 absolute right-6 top-1/2 -translate-y-1/2 select-none pointer-events-none">الله</div>
+                </div>
+                <div class="lg:col-span-4 rounded-3xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-white p-6 shadow-xl flex flex-col justify-between">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-50">Skor Hari Ini</span>
+                        <span id="score-badge" class="px-3 py-1 rounded-full bg-white text-slate-800 text-[11px] font-extrabold shadow-sm">🌱 Tunas Harapan</span>
+                    </div>
+                    <div class="flex items-center justify-between my-4">
+                        <div><span id="live-score" class="text-5xl font-black leading-none">50</span><span class="text-sm font-bold text-amber-100 ml-1">/100 pts</span></div>
+                        <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center"><i class="fa-solid fa-medal text-2xl text-amber-100"></i></div>
+                    </div>
+                    <div class="h-2.5 w-full rounded-full bg-black/20 overflow-hidden"><div id="live-score-bar" class="h-full bg-white rounded-full transition-all duration-300" style="width:50%"></div></div>
+                </div>
+            </div>
+
+            <form id="mutabaah-form" onsubmit="submitMutabaah(event)" class="space-y-5">
+                <!-- IDENTITAS PESERTA -->
+                <div class="bento-card rounded-3xl p-5 sm:p-6 border-t-4 border-t-emerald-500 space-y-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center"><i class="fa-solid fa-user text-xs"></i></div>
+                        <h3 class="text-sm font-extrabold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide">Identitas Peserta</h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                        <div><label class="text-[10px] font-extrabold text-slate-500 uppercase">Nama Lengkap *</label><input type="text" id="inp-nama" placeholder="Ahmad Fauzi" required class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:border-emerald-500"></div>
+                        <div><label class="text-[10px] font-extrabold text-slate-500 uppercase">No. WhatsApp *</label><input type="text" id="inp-wa" placeholder="08123456789" required class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:border-emerald-500"></div>
+                        <div><label class="text-[10px] font-extrabold text-slate-500 uppercase">Regu / Kontingen *</label><input type="text" id="inp-regu" placeholder="Regu Garuda" required class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:border-emerald-500"></div>
+                        <div><label class="text-[10px] font-extrabold text-slate-500 uppercase">Kwarda / Wilayah *</label><input type="text" id="inp-kwarda" placeholder="Kwarda Lampung" required class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:border-emerald-500"></div>
+                    </div>
+                    <div class="max-w-md">
+                        <label class="text-[10px] font-extrabold text-slate-500 uppercase">Tanggal Kegiatan *</label>
+                        <select id="inp-tgl" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold focus:outline-none focus:border-emerald-500">
+                            <option value="2026-07-15">Hari 1 — 15 Juli 2026 (Pembukaan)</option>
+                            <option value="2026-07-16">Hari 2 — 16 Juli 2026 (Kegiatan Inti)</option>
+                            <option value="2026-07-17">Hari 3 — 17 Juli 2026 (Outbound & Kreativitas)</option>
+                            <option value="2026-07-18">Hari 4 — 18 Juli 2026 (Penutupan)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- SHALAT FARDHU 5 WAKTU -->
+                <div class="bento-card rounded-3xl p-5 sm:p-6 border-t-4 border-t-sky-500 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-sky-500 text-white flex items-center justify-center"><i class="fa-solid fa-mosque text-xs"></i></div>
+                            <h3 class="text-sm font-extrabold text-sky-700 dark:text-sky-400 uppercase tracking-wide">Shalat Fardhu 5 Waktu</h3>
+                        </div>
+                        <span class="text-[11px] font-bold text-slate-500">Berjamaah +10 • Munfarid +5 • Halangan 0</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2"><div class="flex items-center justify-between text-xs font-extrabold"><span>Subuh</span><i class="fa-solid fa-cloud-sun text-amber-500"></i></div><select id="f-subuh" onchange="calcScore()" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold"><option value="10">🕌 Berjamaah</option><option value="5">🧍 Munfarid</option><option value="0">⛔ Halangan</option></select></div>
+                        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2"><div class="flex items-center justify-between text-xs font-extrabold"><span>Dzuhur</span><i class="fa-solid fa-sun text-amber-500"></i></div><select id="f-dzuhur" onchange="calcScore()" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold"><option value="10">🕌 Berjamaah</option><option value="5">🧍 Munfarid</option><option value="0">⛔ Halangan</option></select></div>
+                        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2"><div class="flex items-center justify-between text-xs font-extrabold"><span>Ashar</span><i class="fa-solid fa-sun-plant-wilt text-orange-500"></i></div><select id="f-ashar" onchange="calcScore()" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold"><option value="10">🕌 Berjamaah</option><option value="5">🧍 Munfarid</option><option value="0">⛔ Halangan</option></select></div>
+                        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2"><div class="flex items-center justify-between text-xs font-extrabold"><span>Maghrib</span><i class="fa-solid fa-cloud-moon text-indigo-400"></i></div><select id="f-maghrib" onchange="calcScore()" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold"><option value="10">🕌 Berjamaah</option><option value="5">🧍 Munfarid</option><option value="0">⛔ Halangan</option></select></div>
+                        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2"><div class="flex items-center justify-between text-xs font-extrabold"><span>Isya</span><i class="fa-solid fa-moon text-indigo-500"></i></div><select id="f-isya" onchange="calcScore()" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold"><option value="10">🕌 Berjamaah</option><option value="5">🧍 Munfarid</option><option value="0">⛔ Halangan</option></select></div>
+                    </div>
+                </div>
+
+                <!-- SHALAT SUNNAH & TILAWAH AL-QUR'AN -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="bento-card rounded-3xl p-5 sm:p-6 border-t-4 border-t-violet-500 space-y-3">
+                        <div class="flex items-center gap-2.5 mb-1">
+                            <div class="w-8 h-8 rounded-xl bg-violet-500 text-white flex items-center justify-center"><i class="fa-solid fa-hands-praying text-xs"></i></div>
+                            <h3 class="text-sm font-extrabold text-violet-700 dark:text-violet-400 uppercase tracking-wide">Shalat Sunnah</h3>
+                        </div>
+                        <label class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs font-bold cursor-pointer"><span>Qiyamullail / Tahajud <span class="text-emerald-600">(+10pt)</span></span><input type="checkbox" id="s-tahajud" onchange="calcScore()" class="w-4 h-4 accent-emerald-600"></label>
+                        <label class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs font-bold cursor-pointer"><span>Shalat Dhuha <span class="text-emerald-600">(+5pt)</span></span><input type="checkbox" id="s-dhuha" onchange="calcScore()" class="w-4 h-4 accent-emerald-600"></label>
+                        <label class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs font-bold cursor-pointer"><span>Shalat Rawatib <span class="text-emerald-600">(+5pt)</span></span><input type="checkbox" id="s-rawatib" onchange="calcScore()" class="w-4 h-4 accent-emerald-600"></label>
+                        <label class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs font-bold cursor-pointer"><span>Shalat Witir <span class="text-emerald-600">(+5pt)</span></span><input type="checkbox" id="s-witir" onchange="calcScore()" class="w-4 h-4 accent-emerald-600"></label>
+                    </div>
+                    <div class="bento-card rounded-3xl p-5 sm:p-6 border-t-4 border-t-teal-500 space-y-3">
+                        <div class="flex items-center gap-2.5 mb-1">
+                            <div class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center"><i class="fa-solid fa-book-quran text-xs"></i></div>
+                            <h3 class="text-sm font-extrabold text-teal-700 dark:text-teal-400 uppercase tracking-wide">Tilawah Al-Qur'an</h3>
+                        </div>
+                        <div><label class="text-[10px] font-extrabold text-slate-500 uppercase">Jumlah Halaman</label><input type="number" id="inp-tilawah" value="0" min="0" oninput="calcScore()" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"></div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div><label class="text-[10px] font-extrabold text-slate-500 uppercase">Surah / Juz</label><input type="text" id="inp-surah" placeholder="Al-Kahfi" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold"></div>
+                            <div><label class="text-[10px] font-extrabold text-slate-500 uppercase">Jenis</label><select id="inp-tilawah-jenis" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"><option>Ziyadah</option><option>Murajaah</option></select></div>
+                        </div>
+                        <label class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-xs font-bold text-emerald-700 dark:text-emerald-300 cursor-pointer"><span>🎉 Khatam Qur'an Sesi Hari Ini (+10pt)</span><input type="checkbox" id="s-khatam" onchange="calcScore()" class="w-4 h-4 accent-emerald-600"></label>
+                    </div>
+                </div>
+
+                <!-- DZIKIR & INFAQ + KEHADIRAN & REFLEKSI -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="bento-card rounded-3xl p-5 sm:p-6 border-t-4 border-t-amber-500 space-y-3">
+                        <div class="flex items-center gap-2.5 mb-1">
+                            <div class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center"><i class="fa-solid fa-heart text-xs"></i></div>
+                            <h3 class="text-sm font-extrabold text-amber-700 dark:text-amber-400 uppercase tracking-wide">Dzikir & Infaq Subuh</h3>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center gap-2 text-xs font-bold cursor-pointer"><input type="checkbox" id="s-pagi" onchange="calcScore()" class="w-4 h-4 accent-emerald-600"> Dzikir Pagi</label>
+                            <label class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center gap-2 text-xs font-bold cursor-pointer"><input type="checkbox" id="s-petang" onchange="calcScore()" class="w-4 h-4 accent-emerald-600"> Dzikir Petang</label>
+                        </div>
+                        <label class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs font-bold cursor-pointer"><span>Membaca Al-Matsurat <span class="text-emerald-600">(+10pt)</span></span><input type="checkbox" id="s-matsurat" onchange="calcScore()" class="w-4 h-4 accent-emerald-600"></label>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="setInfaq(5000)" class="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">5k</button>
+                            <button type="button" onclick="setInfaq(10000)" class="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">10k</button>
+                            <button type="button" onclick="setInfaq(20000)" class="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">20k</button>
+                        </div>
+                        <input type="number" id="inp-infaq" value="" min="0" step="1000" placeholder="Nominal Infaq (Rp)" oninput="calcScore()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                    </div>
+                    <div class="bento-card rounded-3xl p-5 sm:p-6 border-t-4 border-t-rose-500 space-y-3">
+                        <div class="flex items-center gap-2.5 mb-1">
+                            <div class="w-8 h-8 rounded-xl bg-rose-500 text-white flex items-center justify-center"><i class="fa-solid fa-users text-xs"></i></div>
+                            <h3 class="text-sm font-extrabold text-rose-700 dark:text-rose-400 uppercase tracking-wide">Kehadiran & Refleksi</h3>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 text-xs font-bold">
+                            <label class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer"><input type="checkbox" id="k-apel" class="w-4 h-4 accent-emerald-600"> Apel Pagi/Malam</label>
+                            <label class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer"><input type="checkbox" id="k-kajian" class="w-4 h-4 accent-emerald-600"> Kajian PPIM</label>
+                            <label class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer"><input type="checkbox" id="k-olahraga" class="w-4 h-4 accent-emerald-600"> Olahraga</label>
+                            <label class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer"><input type="checkbox" id="k-ukhuwah" class="w-4 h-4 accent-emerald-600"> Malam Ukhuwah</label>
+                        </div>
+                        <textarea id="inp-refleksi" rows="3" placeholder="Catatan refleksi & target kebaikan hari ini..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-emerald-500"></textarea>
+                    </div>
+                </div>
+
+                <!-- TOMBOL AKSI -->
+                <div class="flex items-center justify-end gap-3 pt-1">
+                    <button type="button" onclick="resetMutabaahForm()" class="px-5 py-2.5 rounded-2xl bento-card text-xs font-bold hover:border-slate-400 transition">Reset</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold shadow-lg flex items-center gap-2"><i class="fa-solid fa-paper-plane"></i> Simpan Mutabaah</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- SERTIFIKAT -->
+        <section id="sec-certificate" class="hidden space-y-4">
+            <div class="flex justify-end no-print"><button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-print"></i> Cetak / PDF</button></div>
+            <div id="certificate-canvas" class="bg-white text-slate-900 p-8 sm:p-12 rounded-3xl shadow-xl border-4 border-amber-500 max-w-4xl mx-auto text-center">
+                <p class="font-arabic text-lg text-emerald-800 mb-1">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</p>
+                <h1 id="c-title" class="text-2xl sm:text-3xl font-black text-emerald-950">KEMBARANAS III 2026</h1>
+                <p class="text-xs font-bold text-slate-500 mt-1">Kode Verifikasi: <span id="c-kode" class="font-mono text-emerald-700">KBN26-AKTIF</span></p>
+                <div class="py-8 space-y-2">
+                    <p class="text-xs uppercase font-bold text-slate-400">Diberikan Kepada:</p>
+                    <h2 id="c-nama" class="text-3xl font-black text-emerald-900 underline">NAMA PESERTA</h2>
+                    <p id="c-meta" class="text-sm font-bold text-amber-700">Regu / Kwarda</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-lg mx-auto pt-4">
+                        <div class="p-3 bg-slate-50 rounded-xl border"><div class="text-[10px] font-bold text-slate-500">SKOR</div><div id="c-skor" class="text-lg font-black text-emerald-700">0 Pts</div></div>
+                        <div class="p-3 bg-slate-50 rounded-xl border"><div class="text-[10px] font-bold text-slate-500">TILAWAH</div><div id="c-tilawah" class="text-lg font-black text-teal-700">0 Hal</div></div>
+                        <div class="p-3 bg-slate-50 rounded-xl border"><div class="text-[10px] font-bold text-slate-500">INFAQ</div><div id="c-infaq" class="text-lg font-black text-amber-600">Rp 0</div></div>
+                        <div class="p-3 bg-slate-50 rounded-xl border"><div class="text-[10px] font-bold text-slate-500">PREDIKAT</div><div id="c-predikat" class="text-xs font-black">Peserta Aktif</div></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 items-end pt-6 border-t text-xs">
+                    <div><p class="mb-10">Pembina PPIM,</p><p id="c-sign-pembina" class="font-bold underline">( Pembina PPIM )</p></div>
+                    <div class="flex flex-col items-center"><div class="w-14 h-14 border-2 border-emerald-700 rounded-xl flex items-center justify-center text-emerald-700 text-2xl"><i class="fa-solid fa-qrcode"></i></div><span class="text-[9px] font-bold text-emerald-700 mt-1">TERVERIFIKASI</span></div>
+                    <div><p class="mb-10">Ketua Panitia,</p><p id="c-sign-ketua" class="font-bold underline">( Ketua Panitia )</p></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER MENU MOBILE DENGAN TOMBOL GRID TENGAH -->
+    <nav class="lg:hidden fixed bottom-3 inset-x-3 z-40 bento-card rounded-2xl p-1.5 flex items-center justify-around shadow-2xl no-print">
+        <button onclick="switchTab('myhistory')" id="mtab-myhistory" class="nav-active flex-1 py-2 rounded-xl text-[10px] font-bold flex flex-col items-center gap-0.5"><i class="fa-solid fa-house text-sm"></i>Home</button>
+        <button onclick="switchTab('form')" id="mtab-form" class="flex-1 py-2 rounded-xl text-[10px] font-bold text-slate-500 flex flex-col items-center gap-0.5"><i class="fa-solid fa-pen-nib text-sm"></i>Mutabaah</button>
+        <button onclick="toggleMobileSidebar()" title="Menu Lengkap" class="-mt-7 w-14 h-14 rounded-full bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-500 text-white shadow-xl border-4 border-white dark:border-slate-950 flex items-center justify-center shrink-0 active:scale-95 transition">
+            <i class="fa-solid fa-table-cells-large text-xl"></i>
+        </button>
+        <button onclick="switchTab('certificate')" id="mtab-certificate" class="flex-1 py-2 rounded-xl text-[10px] font-bold text-slate-500 flex flex-col items-center gap-0.5"><i class="fa-solid fa-award text-sm"></i>Sertifikat</button>
+        <button onclick="openTasbihModal()" class="flex-1 py-2 rounded-xl text-[10px] font-bold text-slate-500 flex flex-col items-center gap-0.5"><i class="fa-solid fa-circle-dot text-sm"></i>Tasbih</button>
+    </nav>
+
+    <!-- MODAL TASBIH -->
+    <div id="tasbih-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 max-w-sm w-full rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between"><h3 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-circle-dot text-emerald-600"></i> Tasbih Digital</h3><button onclick="document.getElementById('tasbih-modal').classList.add('hidden')" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800"><i class="fa-solid fa-xmark"></i></button></div>
+            <div class="flex justify-center gap-2">
+                <button onclick="tasbihTarget=33;updateTasbihUI()" class="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 text-xs font-bold flex items-center gap-1"><i class="fa-solid fa-bullseye text-[10px]"></i> 33x</button>
+                <button onclick="tasbihTarget=99;updateTasbihUI()" class="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 text-xs font-bold flex items-center gap-1"><i class="fa-solid fa-bullseye text-[10px]"></i> 99x</button>
+                <button onclick="tasbihTarget=100;updateTasbihUI()" class="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 text-xs font-bold flex items-center gap-1"><i class="fa-solid fa-bullseye text-[10px]"></i> 100x</button>
+            </div>
+            <button onclick="tasbihCount++;updateTasbihUI()" class="w-36 h-36 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white mx-auto flex flex-col items-center justify-center shadow-xl active:scale-95 transition"><span id="tasbih-count" class="text-5xl font-black">0</span><span id="tasbih-target-lbl" class="text-[11px] text-emerald-100">/ 33</span></button>
+            <button onclick="tasbihCount=0;updateTasbihUI()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1.5"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+        </div>
+    </div>
+
+    <!-- MODAL JADWAL SALAT -->
+    <div id="salat-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 max-w-sm w-full rounded-3xl p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between"><h3 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-mosque text-amber-500"></i> Jadwal Salat — Bandar Lampung</h3><button onclick="document.getElementById('salat-modal').classList.add('hidden')" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800"><i class="fa-solid fa-xmark"></i></button></div>
+            <div id="salat-times-list" class="space-y-2 text-xs"></div>
+        </div>
+    </div>
+
+    <script>
+        const user = JSON.parse(sessionStorage.getItem('peserta_auth')) || { username: 'peserta1', nama: 'Ahmad Fauzi', regu: 'Regu Garuda', kwarda: 'Kwarda Lampung' };
+        const agendas = JSON.parse(localStorage.getItem('mutabaah_agendas')) || [{ id: 'kembaranas-2026', title: 'KEMBARANAS III' }];
+        const activeAgendaId = new URLSearchParams(location.search).get('agenda') || agendas[0].id;
+        const agKey = (k) => `${k}__${activeAgendaId}`;
+        const settings = JSON.parse(localStorage.getItem(agKey('settings'))) || { brandTitle: 'KEMBARANAS III 2026', signPembina: '( Pembina PPIM )', signKetua: '( Ketua Panitia )' };
+        let records = JSON.parse(localStorage.getItem(agKey('records'))) || [];
+        let jurnal = JSON.parse(localStorage.getItem(agKey('jurnal'))) || [];
+        let tasbihCount = 0, tasbihTarget = 33, selectedMood = '😊 Bahagia';
+
+        window.addEventListener('load', () => {
+            if (localStorage.getItem('theme') === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.getElementById('theme-icon').className = 'fa-solid fa-sun text-xs';
+            }
+            const agTitle = (agendas.find(a => a.id === activeAgendaId) || agendas[0]).title;
+            document.getElementById('hdr-agenda').innerText = agTitle;
+            document.getElementById('sb-agenda-name').innerText = agTitle;
+            document.getElementById('hdr-username').innerText = user.username || 'peserta1';
+            document.getElementById('profile-nama').innerText = user.nama;
+            document.getElementById('profile-meta').innerText = `${user.regu} • ${user.kwarda}`;
+            const bc = localStorage.getItem('mutabaah_broadcast'); if (bc) document.getElementById('broadcast-text').innerText = bc;
+            document.getElementById('c-title').innerText = settings.brandTitle;
+            document.getElementById('c-sign-pembina').innerText = settings.signPembina;
+            document.getElementById('c-sign-ketua').innerText = settings.signKetua;
+            document.getElementById('c-nama').innerText = user.nama.toUpperCase();
+            document.getElementById('c-meta').innerText = `${user.regu} / ${user.kwarda}`;
+            document.getElementById('inp-nama').value = user.nama || '';
+            document.getElementById('inp-regu').value = user.regu || '';
+            document.getElementById('inp-kwarda').value = user.kwarda || '';
+            renderHistory(); renderJurnal(); renderLeaderboard(); switchRundownDay(1); calcScore();
+        });
+
+        function toggleDarkMode() {
+            const d = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', d ? 'dark' : 'light');
+            document.getElementById('theme-icon').className = d ? 'fa-solid fa-sun text-xs' : 'fa-solid fa-moon text-xs';
+        }
+        function toggleMobileSidebar(forceState) {
+            const sb = document.getElementById('peserta-sidebar');
+            const bd = document.getElementById('peserta-sidebar-backdrop');
+            if (!sb || !bd) return;
+            const willOpen = typeof forceState === 'boolean' ? forceState : !sb.classList.contains('mobile-open');
+            sb.classList.toggle('mobile-open', willOpen);
+            bd.classList.toggle('hidden', !willOpen);
+        }
+        function switchTab(tab) {
+            if (tab === 'dashboard') { tab = 'myhistory'; switchSubTab('riwayat'); }
+            ['myhistory', 'form', 'dashboard', 'rundown', 'certificate'].forEach(t => {
+                const sec = document.getElementById(`sec-${t}`);
+                if (sec) sec.classList.toggle('hidden', t !== tab);
+                const d = document.getElementById(`tab-${t}`);
+                if (d) d.className = (t === tab ? 'nav-active ' : 'text-slate-600 dark:text-slate-300 ') + 'px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5';
+                const s = document.getElementById(`stab-${t}`);
+                if (s) s.className = (t === tab ? 'nav-active ' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 ') + 'w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-3 transition';
+                const m = document.getElementById(`mtab-${t}`);
+                if (m) m.className = (t === tab ? 'nav-active ' : 'text-slate-500 ') + 'flex-1 py-2 rounded-xl text-[10px] font-bold flex flex-col items-center gap-0.5';
+            });
+            if (tab === 'rundown') switchRundownDay(1);
+        }
+        function switchSubTab(sub) {
+            ['riwayat', 'target', 'jurnal', 'rapor'].forEach(s => {
+                const sec = document.getElementById(`psec-${s}`);
+                if (sec) sec.classList.toggle('hidden', s !== sub);
+                const btn = document.getElementById(`ptab-${s}`);
+                if (btn) btn.className = (s === sub ? 'subtab-active ' : 'bento-card text-slate-600 dark:text-slate-300 ') + 'px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition';
+            });
+        }
+        function saveTarget() {
+            const tgt = {
+                fardhu: Math.max(1, parseInt(document.getElementById('tgt-fardhu').value) || 20),
+                sunnah: Math.max(1, parseInt(document.getElementById('tgt-sunnah').value) || 12),
+                tilawah: Math.max(1, parseInt(document.getElementById('tgt-tilawah').value) || 20),
+                dzikir: Math.max(1, parseInt(document.getElementById('tgt-dzikir').value) || 8),
+                infaq: Math.max(1000, parseInt(document.getElementById('tgt-infaq').value) || 20000)
+            };
+            localStorage.setItem(agKey('target_' + user.username), JSON.stringify(tgt));
+            renderHistory();
+        }
+        function renderLeaderboard() {
+            const tbody = document.getElementById('leaderboard-table-body');
+            if (!tbody) return;
+            const agg = {};
+            records.forEach(r => {
+                const k = (r.nama || '').toLowerCase();
+                if (!k) return;
+                if (!agg[k]) agg[k] = { nama: r.nama, regu: r.regu || '-', kwarda: r.kwarda || '-', score: 0, predicate: r.predicate || 'Peserta Aktif' };
+                agg[k].score += r.score || 0;
+            });
+            const list = Object.values(agg).sort((a, b) => b.score - a.score).slice(0, 10);
+            tbody.innerHTML = list.map((it, i) => `<tr><td class="p-2.5 text-center font-black">${i + 1}</td><td class="p-2.5 font-bold">${esc(it.nama)}</td><td class="p-2.5 text-slate-500">${esc(it.regu)} / ${esc(it.kwarda)}</td><td class="p-2.5 text-center font-black text-emerald-600">${it.score}</td><td class="p-2.5 text-center">${it.predicate}</td></tr>`).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada data peringkat</td></tr>';
+        }
+        function switchRundownDay(d) {
+            const rundownData = JSON.parse(localStorage.getItem(agKey('rundown'))) || {
+                1: [{ time: '08:00 - 10:00', title: 'Registrasi & Pembukaan', location: 'Aula Utama', status: 'Active' }],
+                2: [{ time: '05:00 - 06:30', title: 'Subuh Berjamaah & Kuliah Subuh', location: 'Masjid', status: 'Pending' }],
+                3: [{ time: '08:00 - 12:00', title: 'Outbound Ukhuwah', location: 'Area Kemah', status: 'Pending' }],
+                4: [{ time: '08:00 - 11:00', title: 'Penutupan & Penghargaan', location: 'Lapangan Utama', status: 'Pending' }]
+            };
+            for (let i = 1; i <= 4; i++) {
+                const btn = document.getElementById(`rd-day-${i}`);
+                if (btn) btn.className = i === d ? 'px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white' : 'px-4 py-2 rounded-xl text-xs font-bold bento-card';
+            }
+            const container = document.getElementById('rundown-schedule-container');
+            if (container) {
+                container.innerHTML = (rundownData[d] || []).map(it => `<div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between"><div><div class="text-[11px] font-bold text-emerald-600">${esc(it.time)} • ${esc(it.location)}</div><div class="font-bold text-sm">${esc(it.title)}</div></div><span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-200 dark:bg-slate-800">${esc(it.status)}</span></div>`).join('') || '<div class="p-4 text-center text-xs text-slate-400">Belum ada jadwal</div>';
+            }
+        }
+        function esc(s) { return s ? String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : ''; }
+        function logout() { sessionStorage.removeItem('peserta_auth'); location.href = 'index.html'; }
+        function setInfaq(val) {
+            document.getElementById('inp-infaq').value = val;
+            calcScore();
+        }
+        function resetMutabaahForm() {
+            document.getElementById('mutabaah-form').reset();
+            document.getElementById('inp-nama').value = user.nama || '';
+            document.getElementById('inp-regu').value = user.regu || '';
+            document.getElementById('inp-kwarda').value = user.kwarda || '';
+            calcScore();
+        }
+        function calcScore() {
+            let s = 0; ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'].forEach(k => s += parseInt(document.getElementById(`f-${k}`).value) || 0);
+            if (document.getElementById('s-tahajud').checked) s += 10;
+            if (document.getElementById('s-dhuha').checked) s += 5;
+            if (document.getElementById('s-rawatib')?.checked) s += 5;
+            if (document.getElementById('s-witir')?.checked) s += 5;
+            if (document.getElementById('s-khatam')?.checked) s += 10;
+            if (document.getElementById('s-matsurat')?.checked) s += 10;
+            if (document.getElementById('s-pagi').checked) s += 5;
+            if (document.getElementById('s-petang').checked) s += 5;
+            if ((parseInt(document.getElementById('inp-tilawah').value) || 0) >= 5) s += 10;
+            if ((parseInt(document.getElementById('inp-infaq').value) || 0) > 0) s += 10;
+            s = Math.min(100, s);
+            const b = s >= 90 ? '🌟 Bintang Istiqomah' : s >= 75 ? '⚔️ Pejuang Sunnah' : s >= 60 ? '⚜️ Pandu Teladan' : '🌱 Tunas Harapan';
+            document.getElementById('live-score').innerText = s;
+            document.getElementById('score-badge').innerText = b;
+            const bar = document.getElementById('live-score-bar'); if (bar) bar.style.width = `${s}%`;
+            return { score: s, predicate: b };
+        }
+        function submitMutabaah(e) {
+            e.preventDefault();
+            if (localStorage.getItem('mutabaah_locked') === '1') return;
+            const res = calcScore();
+            const fardhuBerjamaah = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'].filter(k => document.getElementById(`f-${k}`).value === '10').length;
+            const sunnahCount = ['s-tahajud', 's-dhuha', 's-rawatib', 's-witir'].filter(id => document.getElementById(id)?.checked).length;
+            const dzikirCount = ['s-pagi', 's-petang', 's-matsurat'].filter(id => document.getElementById(id)?.checked).length;
+            records.unshift({
+                id: 'REC-' + Date.now(),
+                nama: document.getElementById('inp-nama').value.trim() || user.nama,
+                regu: document.getElementById('inp-regu').value.trim() || user.regu,
+                kwarda: document.getElementById('inp-kwarda').value.trim() || user.kwarda,
+                tanggal: document.getElementById('inp-tgl').value,
+                score: res.score,
+                fardhuBerjamaah,
+                sunnahCount,
+                dzikirCount,
+                tilawahHalaman: parseInt(document.getElementById('inp-tilawah').value) || 0,
+                infaq: parseInt(document.getElementById('inp-infaq').value) || 0,
+                predicate: res.predicate
+            });
+            localStorage.setItem(agKey('records'), JSON.stringify(records));
+            if (window.confetti) confetti({ particleCount: 60, spread: 60 });
+            renderHistory(); switchTab('myhistory');
+        }
+        function renderHistory() {
+            const mine = records.filter(r => r.nama.toLowerCase() === user.nama.toLowerCase());
+            const totalScore = mine.reduce((a, b) => a + b.score, 0);
+            const totalFardhu = mine.reduce((a, b) => a + (b.fardhuBerjamaah || 0), 0);
+            const totalSunnah = mine.reduce((a, b) => a + (b.sunnahCount || 0), 0);
+            const totalDzikir = mine.reduce((a, b) => a + (b.dzikirCount || 0), 0);
+            const totalTilawah = mine.reduce((a, b) => a + (b.tilawahHalaman || 0), 0);
+            const totalInfaq = mine.reduce((a, b) => a + (b.infaq || 0), 0);
+            document.getElementById('st-count').innerText = mine.length;
+            document.getElementById('st-score').innerText = totalScore;
+            document.getElementById('st-tilawah').innerText = `${totalTilawah} Hal`;
+            document.getElementById('st-infaq').innerText = `Rp ${totalInfaq.toLocaleString('id-ID')}`;
+            document.getElementById('c-skor').innerText = `${totalScore} Pts`;
+            document.getElementById('c-tilawah').innerText = `${totalTilawah} Hal`;
+            document.getElementById('c-infaq').innerText = `Rp ${totalInfaq.toLocaleString('id-ID')}`;
+            document.getElementById('c-predikat').innerText = mine[0]?.predicate || 'Peserta Aktif';
+            document.getElementById('c-kode').innerText = `KBN26-${mine[0]?.id || 'AKTIF'}`;
+
+            const tgt = Object.assign({ fardhu: 20, sunnah: 12, tilawah: 20, dzikir: 8, infaq: 20000 }, JSON.parse(localStorage.getItem(agKey('target_' + user.username))) || {});
+            document.getElementById('tgt-fardhu').value = tgt.fardhu;
+            document.getElementById('tgt-sunnah').value = tgt.sunnah;
+            document.getElementById('tgt-tilawah').value = tgt.tilawah;
+            document.getElementById('tgt-dzikir').value = tgt.dzikir;
+            document.getElementById('tgt-infaq').value = tgt.infaq;
+            const setBar = (id, cur, max, lbl) => {
+                document.getElementById(`prog-${id}-lbl`).innerText = lbl;
+                document.getElementById(`prog-${id}-bar`).style.width = `${Math.min(100, Math.round((cur / max) * 100))}%`;
+            };
+            setBar('fardhu', totalFardhu, tgt.fardhu, `${totalFardhu} / ${tgt.fardhu}`);
+            setBar('sunnah', totalSunnah, tgt.sunnah, `${totalSunnah} / ${tgt.sunnah}`);
+            setBar('tilawah', totalTilawah, tgt.tilawah, `${totalTilawah} / ${tgt.tilawah} Hal`);
+            setBar('dzikir', totalDzikir, tgt.dzikir, `${totalDzikir} / ${tgt.dzikir}`);
+            setBar('infaq', totalInfaq, tgt.infaq, `Rp ${totalInfaq.toLocaleString('id-ID')} / Rp ${tgt.infaq.toLocaleString('id-ID')}`);
+
+            const avg = mine.length ? Math.round(totalScore / mine.length) : 0;
+            const pred = mine[0]?.predicate || 'Peserta Aktif';
+            document.getElementById('rapor-nama').innerText = user.nama;
+            document.getElementById('rapor-meta').innerText = `${user.regu} • ${user.kwarda}`;
+            document.getElementById('rapor-avg').innerText = avg;
+            document.getElementById('rapor-pred').innerText = pred;
+            document.getElementById('rapor-count').innerText = mine.length;
+            document.getElementById('rapor-total-score').innerText = totalScore;
+            document.getElementById('rapor-tilawah').innerText = `${totalTilawah} Hal`;
+            document.getElementById('rapor-infaq').innerText = `Rp ${totalInfaq.toLocaleString('id-ID')}`;
+            const pctTilawah = Math.min(100, Math.round((totalTilawah / tgt.tilawah) * 100));
+            const latestMood = jurnal[0]?.mood ? ` Suasana hati terakhirmu tercatat ${jurnal[0].mood}.` : '';
+            document.getElementById('rapor-analysis').innerText = mine.length
+                ? `Dari ${mine.length} setoran mutabaah dengan rata-rata skor ${avg}/100 (${pred}), capaian tilawahmu mencapai ${pctTilawah}% dari target pribadi dan total infaq sebesar Rp ${totalInfaq.toLocaleString('id-ID')}.${latestMood} Pertahankan konsistensi ibadahmu setiap hari!`
+                : 'Belum ada data setoran mutabaah untuk dianalisis. Ayo mulai isi mutabaah harian dan tulis jurnal muhasabah pertamamu!';
+            document.getElementById('rapor-quote').innerText = avg >= 85
+                ? '"Luar biasa! Konsistensimu adalah bukti kesungguhan hati. Jaga keikhlasan, karena Allah mencintai amalan yang istiqomah."'
+                : avg >= 60
+                ? '"Langkahmu sudah sangat baik! Sedikit lagi menuju puncak istiqomah—teruskan kebiasaan baik dan perbaiki yang masih kurang esok hari."'
+                : '"Setiap perjalanan besar dimulai dari satu langkah kecil. Jangan berkecil hati, hari ini adalah kesempatan terbaik untuk memulai lebih baik!"';
+
+            document.getElementById('my-tbody').innerHTML = mine.map(r => `<tr><td class="p-2.5">${r.tanggal}</td><td class="p-2.5 text-center font-bold text-emerald-600">${r.score}</td><td class="p-2.5 text-center">${r.tilawahHalaman} Hal</td><td class="p-2.5 text-right">Rp ${(r.infaq || 0).toLocaleString('id-ID')}</td><td class="p-2.5 text-center">${r.predicate}</td></tr>`).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada setoran</td></tr>';
+        }
+        function selectMood(mood) {
+            selectedMood = mood;
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                const active = btn.innerText.trim() === mood;
+                btn.className = active
+                    ? 'mood-btn px-3 py-1.5 rounded-xl border border-emerald-500 bg-emerald-500/15 text-xs font-bold'
+                    : 'mood-btn px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold';
+            });
+        }
+        function saveJurnal() {
+            const syukur = document.getElementById('jurnal-syukur').value.trim();
+            const evaluasi = document.getElementById('jurnal-evaluasi').value.trim();
+            const targetToday = document.getElementById('jurnal-target-today').value.trim();
+            const targetTomorrow = document.getElementById('jurnal-target-tomorrow').value.trim();
+            if (!syukur && !evaluasi) return;
+            jurnal.unshift({ date: new Date().toLocaleDateString('id-ID'), mood: selectedMood, syukur, evaluasi, targetToday, targetTomorrow });
+            localStorage.setItem(agKey('jurnal'), JSON.stringify(jurnal));
+            document.getElementById('jurnal-syukur').value = '';
+            document.getElementById('jurnal-evaluasi').value = '';
+            document.getElementById('jurnal-target-today').value = '';
+            document.getElementById('jurnal-target-tomorrow').value = '';
+            renderJurnal(); renderHistory();
+        }
+        function renderJurnal() {
+            document.getElementById('jurnal-list').innerHTML = jurnal.map(j => `
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
+                    <div class="flex items-center justify-between"><span class="font-extrabold text-emerald-600">${j.date}</span><span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-[10px]">${j.mood || '😊 Bahagia'}</span></div>
+                    ${j.syukur ? `<div><b>Syukur:</b> ${esc(j.syukur)}</div>` : ''}
+                    ${j.evaluasi ? `<div><b>Evaluasi:</b> ${esc(j.evaluasi)}</div>` : ''}
+                    ${j.targetToday ? `<div><b>Target Hari Ini:</b> ${esc(j.targetToday)}</div>` : ''}
+                    ${j.targetTomorrow ? `<div class="text-sky-600 dark:text-sky-400"><b>Rencana Besok:</b> ${esc(j.targetTomorrow)}</div>` : ''}
+                </div>`).join('') || '<div class="md:col-span-2 p-4 text-center text-xs text-slate-400">Belum ada catatan jurnal muhasabah.</div>';
+        }
+        function renderHistory() {
+            const mine = records.filter(r => r.nama.toLowerCase() === user.nama.toLowerCase());
+            const totalScore = mine.reduce((a, b) => a + b.score, 0);
+            const totalTilawah = mine.reduce((a, b) => a + (b.tilawahHalaman || 0), 0);
+            const totalInfaq = mine.reduce((a, b) => a + (b.infaq || 0), 0);
+            document.getElementById('st-count').innerText = mine.length;
+            document.getElementById('st-score').innerText = totalScore;
+            document.getElementById('st-tilawah').innerText = `${totalTilawah} Hal`;
+            document.getElementById('st-infaq').innerText = `Rp ${totalInfaq.toLocaleString('id-ID')}`;
+            document.getElementById('c-skor').innerText = `${totalScore} Pts`;
+            document.getElementById('c-tilawah').innerText = `${totalTilawah} Hal`;
+            document.getElementById('c-infaq').innerText = `Rp ${totalInfaq.toLocaleString('id-ID')}`;
+            document.getElementById('c-predikat').innerText = mine[0]?.predicate || 'Peserta Aktif';
+            document.getElementById('c-kode').innerText = `KBN26-${mine[0]?.id || 'AKTIF'}`;
+            const tgt = JSON.parse(localStorage.getItem(agKey('target_' + user.username))) || { tilawah: 20, infaq: 20000 };
+            document.getElementById('tgt-tilawah').value = tgt.tilawah; document.getElementById('tgt-infaq').value = tgt.infaq;
+            document.getElementById('prog-tilawah-lbl').innerText = `${totalTilawah} / ${tgt.tilawah} Hal`;
+            document.getElementById('prog-tilawah-bar').style.width = `${Math.min(100, Math.round((totalTilawah / tgt.tilawah) * 100))}%`;
+            document.getElementById('prog-infaq-lbl').innerText = `Rp ${totalInfaq.toLocaleString('id-ID')} / Rp ${tgt.infaq.toLocaleString('id-ID')}`;
+            document.getElementById('prog-infaq-bar').style.width = `${Math.min(100, Math.round((totalInfaq / tgt.infaq) * 100))}%`;
+            document.getElementById('rapor-avg').innerText = mine.length ? Math.round(totalScore / mine.length) : 0;
+            document.getElementById('rapor-pred').innerText = mine[0]?.predicate || 'Peserta Aktif';
+            document.getElementById('my-tbody').innerHTML = mine.map(r => `<tr><td class="p-2.5">${r.tanggal}</td><td class="p-2.5 text-center font-bold text-emerald-600">${r.score}</td><td class="p-2.5 text-center">${r.tilawahHalaman} Hal</td><td class="p-2.5 text-right">Rp ${(r.infaq || 0).toLocaleString('id-ID')}</td><td class="p-2.5 text-center">${r.predicate}</td></tr>`).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada setoran</td></tr>';
+        }
+        function saveJurnal() {
+            const s = document.getElementById('jurnal-syukur').value.trim(); if (!s) return;
+            jurnal.unshift({ date: new Date().toLocaleDateString('id-ID'), syukur: s });
+            localStorage.setItem(agKey('jurnal'), JSON.stringify(jurnal));
+            document.getElementById('jurnal-syukur').value = ''; renderJurnal();
+        }
+        function renderJurnal() {
+            document.getElementById('jurnal-list').innerHTML = jurnal.map(j => `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs"><b>${j.date}:</b> ${j.syukur}</div>`).join('');
+        }
+        function openTasbihModal() { document.getElementById('tasbih-modal').classList.remove('hidden'); updateTasbihUI(); }
+        function updateTasbihUI() { document.getElementById('tasbih-count').innerText = tasbihCount; document.getElementById('tasbih-target-lbl').innerText = `/ ${tasbihTarget}`; }
+        function openJadwalSalatModal() {
+            document.getElementById('salat-modal').classList.remove('hidden');
+            const icons = { Subuh: 'fa-cloud-sun', Dzuhur: 'fa-sun', Ashar: 'fa-sun-plant-wilt', Maghrib: 'fa-cloud-moon', Isya: 'fa-moon' };
+            const def = [['Subuh', '04:36'], ['Dzuhur', '11:56'], ['Ashar', '15:10'], ['Maghrib', '17:58'], ['Isya', '19:07']];
+            const draw = (arr) => document.getElementById('salat-times-list').innerHTML = arr.map(x => `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between font-bold"><span class="flex items-center gap-2.5"><i class="fa-solid ${icons[x[0]] || 'fa-clock'} text-amber-500 w-4 text-center"></i>${x[0]}</span><span class="text-emerald-600 font-mono">${x[1]} WIB</span></div>`).join('');
+            draw(def);
+            fetch('https://api.aladhan.com/v1/timingsByCity?city=Bandar%20Lampung&country=Indonesia&method=2').then(r => r.json()).then(d => { const tm = d?.data?.timings; if (tm) draw([['Subuh', tm.Fajr], ['Dzuhur', tm.Dhuhr], ['Ashar', tm.Asr], ['Maghrib', tm.Maghrib], ['Isya', tm.Isha]]); }).catch(() => {});
+        }
+    </script>
+</body>
+</html>
