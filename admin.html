@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Console — Mutabaah Kembaranas III 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] } } } }</script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        .adm-bg {
+            background-color: #eefbf5;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.18) 0px, transparent 42%),
+                radial-gradient(at 100% 0%, rgba(245, 158, 11, 0.16) 0px, transparent 40%),
+                radial-gradient(at 100% 100%, rgba(14, 165, 233, 0.14) 0px, transparent 42%),
+                radial-gradient(at 0% 100%, rgba(139, 92, 246, 0.14) 0px, transparent 42%);
+            background-attachment: fixed;
+        }
+        .dark .adm-bg {
+            background-color: #060a14;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.22) 0px, transparent 45%),
+                radial-gradient(at 100% 10%, rgba(245, 158, 11, 0.14) 0px, transparent 42%),
+                radial-gradient(at 50% 100%, rgba(14, 165, 233, 0.16) 0px, transparent 45%);
+        }
+        .adm-nav-active { background: linear-gradient(90deg, rgba(16,185,129,0.22), rgba(20,184,166,0.06)); color: #059669 !important; border-left: 3px solid #10b981; }
+        .dark .adm-nav-active { color: #34d399 !important; }
+        #admin-sidebar.collapsed { width: 72px; }
+        #admin-sidebar.collapsed .adm-label { display: none; }
+        #admin-sidebar.collapsed nav button { justify-content: center; padding-left: 0; padding-right: 0; }
+        .adm-expand-search { width: 36px; padding-left: 32px; padding-right: 0; transition: width 0.25s ease, padding 0.25s ease; cursor: pointer; }
+        .adm-expand-search:focus, .adm-expand-search.expanded { width: 210px; padding-right: 12px; cursor: text; }
+        .hdr-glass { background: linear-gradient(120deg, #047857 0%, #059669 40%, #0d9488 75%, #0284c7 100%); backdrop-filter: blur(16px); background-size: 200% 200%; animation: hdrShift 10s ease infinite; }
+        .dark .hdr-glass { background: linear-gradient(120deg, #064e3b 0%, #047857 45%, #0f766e 80%, #0369a1 100%); background-size: 200% 200%; animation: hdrShift 10s ease infinite; }
+        @keyframes hdrShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        @keyframes floatY { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-5px); } }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .anim-float { animation: floatY 3s ease-in-out infinite; }
+        .anim-fade-up { animation: fadeUp 0.35s ease both; }
+        .kpi-card { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+        .kpi-card:hover { transform: translateY(-4px); box-shadow: 0 18px 35px -12px rgba(15, 23, 42, 0.25); }
+        @media (max-width: 1023px) {
+            #admin-sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                width: 260px;
+                z-index: 60;
+                transform: translateX(-100%);
+                transition: transform 0.25s ease;
+                box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.35);
+            }
+            #admin-sidebar.mobile-open {
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen adm-bg text-slate-800 dark:text-slate-100 flex flex-col lg:flex-row pb-24 lg:pb-0">
+    <!-- OVERLAY BACKDROP MOBILE SIDEBAR -->
+    <div id="admin-sidebar-backdrop" onclick="toggleAdminMobileSidebar(false)" class="hidden lg:hidden fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="admin-sidebar" class="w-full lg:w-64 bg-white dark:bg-[#111827] border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 flex flex-col shrink-0 transition-all duration-200">
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-md"><i class="fa-solid fa-shield-halved"></i></div>
+                <div class="adm-label leading-tight overflow-hidden"><div class="font-extrabold text-sm truncate">Admin Console</div><div class="text-[10px] text-slate-500">Panel Pengelola</div></div>
+            </div>
+            <button onclick="toggleAdminMobileSidebar(false)" title="Tutup Menu" class="lg:hidden w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+        </div>
+        <nav class="p-3 flex flex-col gap-1 overflow-y-auto flex-1">
+            <button onclick="switchSec('overview');toggleAdminMobileSidebar(false)" id="anav-overview" class="adm-nav-active px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-3 whitespace-nowrap"><i class="fa-solid fa-chart-pie w-4"></i><span class="adm-label">Overview</span></button>
+            <button onclick="switchSec('agenda');toggleAdminMobileSidebar(false)" id="anav-agenda" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-3 whitespace-nowrap"><i class="fa-solid fa-layer-group w-4"></i><span class="adm-label">Multi-Agenda</span></button>
+            <button onclick="switchSec('rekap');toggleAdminMobileSidebar(false)" id="anav-rekap" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-3 whitespace-nowrap"><i class="fa-solid fa-table-list w-4"></i><span class="adm-label">Rekapitulasi</span></button>
+            <button onclick="switchSec('data');toggleAdminMobileSidebar(false)" id="anav-data" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-3 whitespace-nowrap"><i class="fa-solid fa-database w-4"></i><span class="adm-label">Database Peserta</span></button>
+            <button onclick="switchSec('presensi');toggleAdminMobileSidebar(false)" id="anav-presensi" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-3 whitespace-nowrap"><i class="fa-solid fa-clipboard-user w-4"></i><span class="adm-label">Presensi Digital</span></button>
+            <button onclick="switchSec('users');toggleAdminMobileSidebar(false)" id="anav-users" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-3 whitespace-nowrap"><i class="fa-solid fa-user-tie w-4"></i><span class="adm-label">Kelola Akun</span></button>
+            <button onclick="switchSec('rundown');toggleAdminMobileSidebar(false)" id="anav-rundown" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-3 whitespace-nowrap"><i class="fa-solid fa-calendar-days w-4"></i><span class="adm-label">Kelola Jadwal</span></button>
+            <button onclick="switchSec('cert');toggleAdminMobileSidebar(false)" id="anav-cert" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-3 whitespace-nowrap"><i class="fa-solid fa-award w-4"></i><span class="adm-label">Pengaturan Sertifikat</span></button>
+            <button onclick="switchSec('control');toggleAdminMobileSidebar(false)" id="anav-control" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-3 whitespace-nowrap"><i class="fa-solid fa-tower-broadcast w-4"></i><span class="adm-label">Kontrol & Broadcast</span></button>
+        </nav>
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <!-- HEADER FULL-COLOR EMERALD GRADASI -->
+        <header class="hdr-glass text-white h-16 px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-30 shadow-lg">
+            <div class="flex items-center gap-3 min-w-0">
+                <button onclick="document.getElementById('admin-sidebar').classList.toggle('collapsed')" class="hidden lg:flex w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 items-center justify-center transition"><i class="fa-solid fa-bars text-xs"></i></button>
+                <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center lg:hidden shrink-0 anim-float"><i class="fa-solid fa-shield-halved text-sm"></i></div>
+                <div class="leading-tight min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-sm sm:text-base truncate" id="adm-cur-name">KEMBARANAS III</span>
+                        <span class="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-emerald-700 animate-pulse"></span> LIVE</span>
+                    </div>
+                    <div class="text-[10px] text-emerald-100/90 font-semibold hidden sm:block">Panel Kontrol & Sinkronisasi Multi-Portal</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <span id="adm-clock" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 font-mono text-[11px] font-bold">--:--:-- WIB</span>
+                <button onclick="toggleDarkMode()" title="Ganti Tema" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition"><i id="adm-theme-icon" class="fa-solid fa-moon text-xs"></i></button>
+                <button onclick="location.href='index.html'" class="px-3.5 py-2 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition"><i class="fa-solid fa-right-from-bracket text-[11px]"></i><span class="hidden sm:inline">Keluar Admin</span></button>
+            </div>
+        </header>
+
+        <main class="p-4 sm:p-6 space-y-5 flex-1">
+            <!-- OVERVIEW -->
+            <div id="asec-overview" class="space-y-5 anim-fade-up">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-extrabold flex items-center gap-2"><i class="fa-solid fa-sparkles text-amber-500 animate-pulse"></i> Ringkasan Sistem</h2>
+                        <p class="text-xs text-slate-500">Pilih agenda di bawah untuk memfilter statistik, grafik, dan diagram.</p>
+                    </div>
+                </div>
+                <div id="ov-agenda-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="kpi-card rounded-2xl p-5 bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 text-white shadow-lg flex items-center justify-between gap-2 relative overflow-hidden"><div><div class="text-[11px] font-bold text-emerald-100 uppercase">Total Agenda</div><div id="kpi-ag" class="text-3xl font-black mt-1">1</div></div><div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center anim-float"><i class="fa-solid fa-layer-group text-xl"></i></div></div>
+                    <div class="kpi-card rounded-2xl p-5 bg-gradient-to-br from-sky-500 via-blue-500 to-indigo-600 text-white shadow-lg flex items-center justify-between gap-2 relative overflow-hidden"><div><div class="text-[11px] font-bold text-sky-100 uppercase">Total Setoran</div><div id="kpi-rec" class="text-3xl font-black mt-1">0</div></div><div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center anim-float" style="animation-delay:.3s"><i class="fa-solid fa-file-circle-check text-xl"></i></div></div>
+                    <div class="kpi-card rounded-2xl p-5 bg-gradient-to-br from-violet-500 via-purple-500 to-fuchsia-600 text-white shadow-lg flex items-center justify-between gap-2 relative overflow-hidden"><div><div class="text-[11px] font-bold text-violet-100 uppercase">Akun Guru / PJ</div><div id="kpi-usr" class="text-3xl font-black mt-1">0</div></div><div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center anim-float" style="animation-delay:.6s"><i class="fa-solid fa-user-tie text-xl"></i></div></div>
+                    <div class="kpi-card rounded-2xl p-5 bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 text-white shadow-lg flex items-center justify-between gap-2 relative overflow-hidden"><div><div class="text-[11px] font-bold text-amber-100 uppercase">Total Infaq</div><div id="kpi-inf" class="text-2xl font-black mt-1">Rp 0</div></div><div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center anim-float" style="animation-delay:.9s"><i class="fa-solid fa-hand-holding-heart text-xl"></i></div></div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div class="lg:col-span-7 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+                        <h3 class="text-sm font-extrabold mb-3"><i class="fa-solid fa-chart-column text-emerald-500 mr-1.5"></i> Distribusi Skor Peserta</h3>
+                        <div class="h-60"><canvas id="ov-bar-chart"></canvas></div>
+                    </div>
+                    <div class="lg:col-span-5 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+                        <h3 class="text-sm font-extrabold mb-3"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i> Proporsi Predikat</h3>
+                        <div class="h-60"><canvas id="ov-pie-chart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MULTI-AGENDA -->
+            <div id="asec-agenda" class="hidden space-y-4">
+                <h2 class="text-xl font-extrabold">Manajemen Multi-Agenda</h2>
+                <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <input id="ag-title" placeholder="Nama Kegiatan" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+                        <input id="ag-slug" placeholder="Slug URL (otomatis jika kosong)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+                        <input id="ag-sub" placeholder="Subjudul" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+                        <select id="ag-status" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+                    </div>
+                    <button onclick="addAgenda()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold"><i class="fa-solid fa-plus mr-1"></i> Buat Agenda Baru</button>
+                </div>
+                <div id="agenda-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- REKAPITULASI -->
+            <div id="asec-rekap" class="hidden space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3"><button id="rekap-back" onclick="resetGate('rekap')" class="hidden px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"><i class="fa-solid fa-arrow-left mr-1"></i> Ganti Agenda</button><h2 class="text-xl font-extrabold">Rekapitulasi Mutabaah</h2></div>
+                </div>
+                <div id="rekap-picker" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                <div id="rekap-wrap" class="hidden bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 overflow-x-auto">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-xs"><span>Tampil</span><select id="rekap-limit" onchange="pageState.rekap=1;renderTable('rekap')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold"><option>10</option><option>25</option><option>50</option><option>100</option></select></div>
+                        <div class="relative"><i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i><input id="rekap-search" oninput="pageState.rekap=1;renderTable('rekap')" placeholder="Cari nama / regu..." class="adm-expand-search h-9 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-emerald-500"></div>
+                    </div>
+                    <table class="w-full text-left text-xs"><thead class="border-b border-slate-200 dark:border-slate-800"><tr><th class="p-2.5">Nama</th><th class="p-2.5">Regu</th><th class="p-2.5 text-center">Skor</th><th class="p-2.5 text-right">Infaq</th><th class="p-2.5 text-center">Aksi</th></tr></thead><tbody id="rekap-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody></table>
+                    <div id="rekap-pager" class="flex justify-between items-center text-[11px] text-slate-500 pt-2"></div>
+                </div>
+            </div>
+
+            <!-- DATABASE PESERTA -->
+            <div id="asec-data" class="hidden space-y-4">
+                <div class="flex items-center gap-3"><button id="data-back" onclick="resetGate('data')" class="hidden px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"><i class="fa-solid fa-arrow-left mr-1"></i> Ganti Agenda</button><h2 class="text-xl font-extrabold">Database Peserta</h2></div>
+                <div id="data-picker" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                <div id="data-wrap" class="hidden bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 overflow-x-auto">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-xs"><span>Tampil</span><select id="data-limit" onchange="pageState.data=1;renderTable('data')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold"><option>10</option><option>25</option><option>50</option><option>100</option></select></div>
+                        <div class="relative"><i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i><input id="data-search" oninput="pageState.data=1;renderTable('data')" placeholder="Cari peserta..." class="adm-expand-search h-9 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-emerald-500"></div>
+                    </div>
+                    <table class="w-full text-left text-xs"><thead class="border-b border-slate-200 dark:border-slate-800"><tr><th class="p-2.5">Tanggal</th><th class="p-2.5">Nama</th><th class="p-2.5 text-center">Skor</th><th class="p-2.5 text-center">Aksi</th></tr></thead><tbody id="data-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody></table>
+                    <div id="data-pager" class="flex justify-between items-center text-[11px] text-slate-500 pt-2"></div>
+                </div>
+            </div>
+
+            <!-- PRESENSI DIGITAL -->
+            <div id="asec-presensi" class="hidden space-y-4">
+                <div class="flex items-center gap-3"><button id="presensi-back" onclick="resetGate('presensi')" class="hidden px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"><i class="fa-solid fa-arrow-left mr-1"></i> Ganti Agenda</button><h2 class="text-xl font-extrabold">Presensi Digital</h2></div>
+                <div id="presensi-picker" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                <div id="presensi-wrap" class="hidden bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 overflow-x-auto">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-xs"><span>Tampil</span><select id="presensi-limit" onchange="pageState.presensi=1;renderTable('presensi')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold"><option>10</option><option>25</option><option>50</option><option>100</option></select></div>
+                        <div class="relative"><i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i><input id="presensi-search" oninput="pageState.presensi=1;renderTable('presensi')" placeholder="Cari username / nama..." class="adm-expand-search h-9 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-emerald-500"></div>
+                    </div>
+                    <table class="w-full text-left text-xs"><thead class="border-b border-slate-200 dark:border-slate-800"><tr><th class="p-2.5">Username</th><th class="p-2.5">Nama</th><th class="p-2.5 text-center">Status</th><th class="p-2.5 text-center">Aksi</th></tr></thead><tbody id="presensi-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody></table>
+                    <div id="presensi-pager" class="flex justify-between items-center text-[11px] text-slate-500 pt-2"></div>
+                </div>
+            </div>
+
+            <!-- KELOLA AKUN GURU / PJ -->
+            <div id="asec-users" class="hidden space-y-4">
+                <h2 class="text-xl font-extrabold">Kelola Akun Guru / Penanggung Jawab</h2>
+                <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <input id="u-user" placeholder="Username Guru / PJ" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+                        <input id="u-nama" placeholder="Nama Lengkap" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+                        <input id="u-regu" placeholder="Jabatan / Amanah" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+                        <select id="u-agenda" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold"></select>
+                        <button onclick="addTeacher()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">+ Tambah Akun</button>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 overflow-x-auto">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-xs"><span>Tampil</span><select id="users-limit" onchange="pageState.users=1;renderTeachers()" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold"><option>10</option><option>25</option><option>50</option><option>100</option></select></div>
+                        <div class="relative"><i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i><input id="users-search" oninput="pageState.users=1;renderTeachers()" placeholder="Cari guru / PJ..." class="adm-expand-search h-9 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-emerald-500"></div>
+                    </div>
+                    <table class="w-full text-left text-xs"><thead class="border-b border-slate-200 dark:border-slate-800"><tr><th class="p-2.5">Username</th><th class="p-2.5">Nama</th><th class="p-2.5">Jabatan</th><th class="p-2.5">Hak Akses Agenda</th><th class="p-2.5 text-center">Aksi</th></tr></thead><tbody id="users-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody></table>
+                    <div id="users-pager" class="flex justify-between items-center text-[11px] text-slate-500 pt-2"></div>
+                </div>
+            </div>
+
+            <!-- KELOLA JADWAL -->
+            <div id="asec-rundown" class="hidden space-y-4">
+                <div class="flex items-center gap-3"><button id="rundown-back" onclick="resetGate('rundown')" class="hidden px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"><i class="fa-solid fa-arrow-left mr-1"></i> Ganti Agenda</button><h2 class="text-xl font-extrabold">Kelola Jadwal & Rundown</h2></div>
+                <div id="rundown-picker" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                <div id="rundown-wrap" class="hidden space-y-3">
+                    <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-5 gap-3">
+                        <select id="rd-day" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-bold"><option value="1">Hari 1</option><option value="2">Hari 2</option><option value="3">Hari 3</option><option value="4">Hari 4</option></select>
+                        <input id="rd-time" placeholder="08:00 - 10:00" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+                        <input id="rd-title" placeholder="Nama Kegiatan" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+                        <input id="rd-loc" placeholder="Lokasi" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+                        <button onclick="addRundown()" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold">+ Tambah</button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-3">
+                        <div class="flex items-center gap-2 text-xs"><span>Tampil</span><select id="rundown-limit" onchange="pageState.rundown=1;renderRundown()" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold"><option>10</option><option>25</option><option>50</option><option>100</option></select></div>
+                        <div class="relative"><i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i><input id="rundown-search" oninput="pageState.rundown=1;renderRundown()" placeholder="Cari jadwal..." class="adm-expand-search h-9 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-emerald-500"></div>
+                    </div>
+                    <div id="rundown-list" class="space-y-2"></div>
+                    <div id="rundown-pager" class="flex justify-between items-center text-[11px] text-slate-500"></div>
+                </div>
+            </div>
+
+            <!-- PENGATURAN SERTIFIKAT -->
+            <div id="asec-cert" class="hidden space-y-4">
+                <div class="flex items-center gap-3">
+                    <button id="cert-back" onclick="resetGate('cert')" class="hidden px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"><i class="fa-solid fa-arrow-left mr-1"></i> Ganti Agenda</button>
+                    <h2 class="text-xl font-extrabold flex items-center gap-2"><i class="fa-solid fa-award text-amber-500"></i> Pengaturan Sertifikat Digital</h2>
+                </div>
+                <div id="cert-picker" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                <div id="cert-wrap" class="hidden bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div><label class="font-bold text-slate-500">Agenda Sertifikat</label><select id="cert-agenda-select" onchange="loadCertSettings()" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-bold"></select></div>
+                        <div><label class="font-bold text-slate-500">Judul Sertifikat</label><input id="cert-set-title" placeholder="KEMBARANAS III 2026" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"></div>
+                        <div><label class="font-bold text-slate-500">Prefix Kode Verifikasi</label><input id="cert-set-prefix" placeholder="KBN26" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono"></div>
+                        <div><label class="font-bold text-slate-500">Nama Pembina PPIM</label><input id="cert-set-pembina" placeholder="( Pembina PPIM )" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"></div>
+                        <div><label class="font-bold text-slate-500">Nama Ketua Panitia</label><input id="cert-set-ketua" placeholder="( Ketua Panitia )" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"></div>
+                        <div><label class="font-bold text-slate-500">Keterangan / Deskripsi</label><input id="cert-set-desc" placeholder="Atas partisipasi aktif & istiqomah..." class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"></div>
+                    </div>
+                    <div class="text-xs space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <label class="font-bold text-slate-500 block"><i class="fa-solid fa-image text-emerald-500 mr-1"></i> Upload Desain Template Sertifikat (Custom per Agenda)</label>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <input type="file" id="cert-set-template" accept="image/*" onchange="previewCertTemplate(event)" class="text-xs">
+                            <button type="button" onclick="clearCertTemplate()" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 font-bold text-[11px]"><i class="fa-solid fa-trash mr-1"></i> Hapus Template</button>
+                        </div>
+                        <img id="cert-template-preview" class="hidden w-full max-h-56 object-contain rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2">
+                    </div>
+                    <button onclick="saveCertSettings()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold"><i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Pengaturan Sertifikat</button>
+                </div>
+            </div>
+
+            <!-- KONTROL & BROADCAST -->
+            <div id="asec-control" class="hidden space-y-4">
+                <h2 class="text-xl font-extrabold">Kontrol Sistem & Broadcast</h2>
+                <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+                    <textarea id="bc-input" rows="3" placeholder="Teks broadcast berjalan..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="saveBC()" class="px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold">Perbarui Broadcast</button>
+                        <button onclick="toggleLock()" class="px-5 py-2.5 rounded-xl bg-slate-900 text-amber-400 text-xs font-extrabold" id="lock-btn">Kunci Form Pengisian</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- FOOTER MENU MOBILE ADMIN -->
+    <nav class="lg:hidden fixed bottom-3 inset-x-3 z-40 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5 flex items-center justify-around shadow-2xl">
+        <button onclick="switchSec('overview')" id="amtab-overview" class="flex-1 py-2 rounded-xl text-[10px] font-bold text-emerald-600 flex flex-col items-center gap-0.5"><i class="fa-solid fa-chart-pie text-sm"></i>Overview</button>
+        <button onclick="switchSec('rekap')" id="amtab-rekap" class="flex-1 py-2 rounded-xl text-[10px] font-bold text-slate-500 flex flex-col items-center gap-0.5"><i class="fa-solid fa-table-list text-sm"></i>Rekap</button>
+        <button onclick="toggleAdminMobileSidebar()" title="Menu Lengkap Admin" class="-mt-7 w-14 h-14 rounded-full bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-500 text-white shadow-xl border-4 border-white dark:border-[#0b0f19] flex items-center justify-center shrink-0 active:scale-95 transition">
+            <i class="fa-solid fa-table-cells-large text-xl"></i>
+        </button>
+        <button onclick="switchSec('users')" id="amtab-users" class="flex-1 py-2 rounded-xl text-[10px] font-bold text-slate-500 flex flex-col items-center gap-0.5"><i class="fa-solid fa-user-tie text-sm"></i>Akun</button>
+        <button onclick="switchSec('cert')" id="amtab-cert" class="flex-1 py-2 rounded-xl text-[10px] font-bold text-slate-500 flex flex-col items-center gap-0.5"><i class="fa-solid fa-award text-sm"></i>Sertifikat</button>
+    </nav>
+
+    <!-- MODAL VIEW DETAIL -->
+    <div id="view-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 max-w-md w-full rounded-3xl p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between"><h3 id="view-modal-title" class="font-extrabold text-sm">Detail Data</h3><button onclick="document.getElementById('view-modal').classList.add('hidden')" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800"><i class="fa-solid fa-xmark"></i></button></div>
+            <div id="view-modal-body" class="space-y-2 text-xs"></div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-20 lg:bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+    <script>
+        let agendas = JSON.parse(localStorage.getItem('mutabaah_agendas')) || [{ id: 'kembaranas-2026', title: 'KEMBARANAS III', subtitle: 'Portal Peserta • PPIM Nasional', active: true, flyer: '' }];
+        let activeId = agendas[0].id;
+        const agKey = (k) => `${k}__${activeId}`;
+        let teachers = JSON.parse(localStorage.getItem('mutabaah_teachers')) || [{ username: 'guru1', nama: 'Ust. Ahmad Fauzi', pass: '123', regu: 'Pembina PPIM', kwarda: 'Kwarda Lampung', agendaId: 'kembaranas-2026' }];
+        let peserta = JSON.parse(localStorage.getItem('mutabaah_peserta_acc')) || [{ username: 'peserta1', nama: 'Ahmad Fauzi', regu: 'Regu Garuda' }];
+        let gate = { rekap: false, data: false, presensi: false, rundown: false, cert: false };
+        let pageState = { rekap: 1, data: 1, presensi: 1, users: 1, rundown: 1 };
+        let ovBarChart = null, ovPieChart = null;
+        let currentCertTemplateData = '';
+
+        window.addEventListener('load', () => {
+            if (localStorage.getItem('theme') === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.getElementById('adm-theme-icon').className = 'fa-solid fa-sun text-xs';
+            }
+            updateClock(); setInterval(updateClock, 1000);
+            document.getElementById('bc-input').value = localStorage.getItem('mutabaah_broadcast') || '';
+            document.getElementById('lock-btn').innerText = localStorage.getItem('mutabaah_locked') === '1' ? 'Buka Kunci Form' : 'Kunci Form Pengisian';
+            switchSec('overview');
+        });
+
+        function updateClock() {
+            const el = document.getElementById('adm-clock');
+            if (el) el.innerText = new Date().toLocaleTimeString('id-ID', { hour12: false }) + ' WIB';
+        }
+        function toggleDarkMode() {
+            const d = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', d ? 'dark' : 'light');
+            document.getElementById('adm-theme-icon').className = d ? 'fa-solid fa-sun text-xs' : 'fa-solid fa-moon text-xs';
+        }
+        function toggleAdminMobileSidebar(forceState) {
+            const sb = document.getElementById('admin-sidebar');
+            const bd = document.getElementById('admin-sidebar-backdrop');
+            if (!sb || !bd) return;
+            const willOpen = typeof forceState === 'boolean' ? forceState : !sb.classList.contains('mobile-open');
+            sb.classList.toggle('mobile-open', willOpen);
+            bd.classList.toggle('hidden', !willOpen);
+        }
+        function showToast(msg, type = 'ok') {
+            const t = document.createElement('div');
+            t.className = `${type === 'err' ? 'bg-rose-600' : 'bg-emerald-600'} text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold`;
+            t.innerText = msg;
+            document.getElementById('toast-container').appendChild(t);
+            setTimeout(() => t.remove(), 2400);
+        }
+        function switchSec(sec) {
+            ['overview', 'agenda', 'rekap', 'data', 'presensi', 'users', 'rundown', 'cert', 'control'].forEach(s => {
+                document.getElementById(`asec-${s}`).classList.toggle('hidden', s !== sec);
+                document.getElementById(`anav-${s}`).className = s === sec ? 'adm-nav-active px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-3 whitespace-nowrap' : 'px-4 py-2.5 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-3 whitespace-nowrap';
+                const mt = document.getElementById(`amtab-${s}`);
+                if (mt) mt.className = (s === sec ? 'text-emerald-600 ' : 'text-slate-500 ') + 'flex-1 py-2 rounded-xl text-[10px] font-bold flex flex-col items-center gap-0.5';
+            });
+            if (sec === 'overview') renderOverview();
+            if (sec === 'agenda') renderAgendas();
+            if (['rekap', 'data', 'presensi', 'rundown', 'cert'].includes(sec)) { gate[sec] = false; renderPicker(sec); }
+            if (sec === 'users') { populateAgendaSelects(); renderTeachers(); }
+        }
+        function renderOverview() {
+            const grid = document.getElementById('ov-agenda-grid');
+            grid.innerHTML = agendas.map(a => `<button onclick="selectOvAgenda('${a.id}')" class="text-left p-4 rounded-2xl border transition ${a.id === activeId ? 'bg-emerald-600 text-white border-emerald-600 shadow-lg' : 'bg-white dark:bg-[#111827] border-slate-200 dark:border-slate-800 hover:border-emerald-500'}"><div class="font-extrabold text-xs truncate">${esc(a.title)}</div><div class="text-[10px] ${a.id === activeId ? 'text-emerald-100' : 'text-slate-500'} truncate mt-0.5">${esc(a.subtitle)}</div></button>`).join('');
+            const recs = JSON.parse(localStorage.getItem(agKey('records'))) || [];
+            document.getElementById('adm-cur-name').innerText = (agendas.find(a => a.id === activeId) || agendas[0]).title;
+            document.getElementById('kpi-ag').innerText = agendas.length;
+            document.getElementById('kpi-rec').innerText = recs.length;
+            document.getElementById('kpi-usr').innerText = teachers.length;
+            document.getElementById('kpi-inf').innerText = `Rp ${recs.reduce((a, b) => a + (b.infaq || 0), 0).toLocaleString('id-ID')}`;
+            if (window.Chart) {
+                if (ovBarChart) ovBarChart.destroy();
+                if (ovPieChart) ovPieChart.destroy();
+                ovBarChart = new Chart(document.getElementById('ov-bar-chart'), {
+                    type: 'bar',
+                    data: {
+                        labels: recs.slice(0, 8).map(r => r.nama) || ['Kosong'],
+                        datasets: [{ label: 'Skor', data: recs.slice(0, 8).map(r => r.score) || [0], backgroundColor: '#10b981', borderRadius: 8 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                });
+                const predCounts = {};
+                recs.forEach(r => { const p = r.predicate || 'Peserta Aktif'; predCounts[p] = (predCounts[p] || 0) + 1; });
+                ovPieChart = new Chart(document.getElementById('ov-pie-chart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(predCounts).length ? Object.keys(predCounts) : ['Belum ada data'],
+                        datasets: [{ data: Object.values(predCounts).length ? Object.values(predCounts) : [1], backgroundColor: ['#10b981', '#f59e0b', '#0ea5e9', '#8b5cf6'] }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+        }
+        function selectOvAgenda(id) { activeId = id; renderOverview(); }
+        function renderPicker(sec) {
+            const open = gate[sec];
+            document.getElementById(`${sec}-picker`).classList.toggle('hidden', open);
+            document.getElementById(`${sec}-wrap`).classList.toggle('hidden', !open);
+            document.getElementById(`${sec}-back`).classList.toggle('hidden', !open);
+            if (!open) {
+                document.getElementById(`${sec}-picker`).innerHTML = agendas.map(a => `<button onclick="openGate('${sec}','${a.id}')" class="text-left bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 hover:border-emerald-500 rounded-2xl p-5 transition shadow-sm"><div class="font-extrabold text-sm">${esc(a.title)}</div><div class="text-xs text-slate-500 mt-1">${esc(a.subtitle)}</div></button>`).join('');
+            }
+        }
+        function openGate(sec, id) {
+            activeId = id; gate[sec] = true; pageState[sec] = 1;
+            document.getElementById('adm-cur-name').innerText = (agendas.find(a => a.id === id) || agendas[0]).title;
+            renderPicker(sec);
+            if (sec === 'rundown') renderRundown();
+            else if (sec === 'cert') { populateAgendaSelects(); loadCertSettings(); }
+            else renderTable(sec);
+        }
+        function resetGate(sec) { gate[sec] = false; renderPicker(sec); }
+        function renderTable(sec) {
+            const limit = parseInt(document.getElementById(`${sec}-limit`).value) || 10;
+            const q = (document.getElementById(`${sec}-search`).value || '').toLowerCase();
+            const recs = JSON.parse(localStorage.getItem(agKey('records'))) || [];
+            let list = sec === 'presensi' ? peserta : recs;
+            list = list.filter(x => JSON.stringify(x).toLowerCase().includes(q));
+            const start = (pageState[sec] - 1) * limit;
+            const slice = list.slice(start, start + limit);
+            const tbody = document.getElementById(`${sec}-tbody`);
+            if (sec === 'rekap') tbody.innerHTML = slice.map((r, i) => `<tr><td class="p-2.5 font-bold">${esc(r.nama)}</td><td class="p-2.5">${esc(r.regu || '-')}</td><td class="p-2.5 text-center font-bold text-emerald-600">${r.score}</td><td class="p-2.5 text-right">Rp ${(r.infaq || 0).toLocaleString('id-ID')}</td><td class="p-2.5 text-center whitespace-nowrap"><button onclick="viewDetail('Detail Mutabaah', ${JSON.stringify(r).replace(/"/g,'&quot;')})" class="text-sky-600 mr-2"><i class="fa-solid fa-eye"></i></button><button onclick="delRecord('${r.id}','rekap')" class="text-rose-600"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada data</td></tr>';
+            if (sec === 'data') tbody.innerHTML = slice.map(r => `<tr><td class="p-2.5">${esc(r.tanggal || '-')}</td><td class="p-2.5 font-bold">${esc(r.nama)}</td><td class="p-2.5 text-center font-bold text-emerald-600">${r.score}</td><td class="p-2.5 text-center whitespace-nowrap"><button onclick="viewDetail('Detail Peserta', ${JSON.stringify(r).replace(/"/g,'&quot;')})" class="text-sky-600 mr-2"><i class="fa-solid fa-eye"></i></button><button onclick="delRecord('${r.id}','data')" class="text-rose-600"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('') || '<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada data</td></tr>';
+            if (sec === 'presensi') tbody.innerHTML = slice.map(p => `<tr><td class="p-2.5 font-mono text-emerald-600">${esc(p.username)}</td><td class="p-2.5 font-bold">${esc(p.nama)}</td><td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-bold text-[10px]">Hadir</span></td><td class="p-2.5 text-center"><button onclick="viewDetail('Detail Presensi', ${JSON.stringify(p).replace(/"/g,'&quot;')})" class="text-sky-600"><i class="fa-solid fa-eye"></i></button></td></tr>`).join('') || '<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada peserta</td></tr>';
+            document.getElementById(`${sec}-pager`).innerHTML = `<span>Menampilkan ${slice.length} dari ${list.length} data</span><div class="flex gap-1"><button onclick="if(pageState.${sec}>1){pageState.${sec}--;renderTable('${sec}')}" class="px-2 py-1 rounded bg-slate-200 dark:bg-slate-800">Prev</button><button onclick="if(${start + limit}<${list.length}){pageState.${sec}++;renderTable('${sec}')}" class="px-2 py-1 rounded bg-slate-200 dark:bg-slate-800">Next</button></div>`;
+        }
+        function delRecord(id, sec) {
+            let recs = JSON.parse(localStorage.getItem(agKey('records'))) || [];
+            recs = recs.filter(r => r.id !== id);
+            localStorage.setItem(agKey('records'), JSON.stringify(recs));
+            renderTable(sec); showToast('Data dihapus');
+        }
+        function viewDetail(title, obj) {
+            document.getElementById('view-modal-title').innerText = title;
+            document.getElementById('view-modal-body').innerHTML = Object.entries(obj).map(([k, v]) => `<div class="flex justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-1.5"><span class="font-bold text-slate-500 uppercase text-[10px]">${esc(k)}</span><span class="font-semibold text-right">${esc(v)}</span></div>`).join('');
+            document.getElementById('view-modal').classList.remove('hidden');
+        }
+        function populateAgendaSelects() {
+            const opts = agendas.map(a => `<option value="${a.id}">${esc(a.title)}</option>`).join('');
+            const uSel = document.getElementById('u-agenda'); if (uSel) uSel.innerHTML = opts;
+            const cSel = document.getElementById('cert-agenda-select'); if (cSel) { cSel.innerHTML = opts; cSel.value = activeId; }
+        }
+        function renderAgendas() {
+            document.getElementById('agenda-list').innerHTML = agendas.map((a, i) => `<div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex justify-between gap-3"><div><div class="font-extrabold text-sm">${esc(a.title)}</div><div class="text-xs text-slate-500">${esc(a.subtitle)}</div><div class="text-[10px] font-mono text-slate-400 mt-1">index.html?agenda=${esc(a.id)}</div></div><div class="flex flex-col items-end gap-2"><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${a.active ? 'bg-emerald-500/15 text-emerald-600' : 'bg-slate-200 text-slate-600'}">${a.active ? 'AKTIF' : 'NONAKTIF'}</span><button onclick="agendas.splice(${i},1);localStorage.setItem('mutabaah_agendas',JSON.stringify(agendas));renderAgendas();showToast('Agenda dihapus')" class="text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button></div></div>`).join('');
+        }
+        function addAgenda() {
+            const title = document.getElementById('ag-title').value.trim(); if (!title) return showToast('Nama kegiatan wajib diisi', 'err');
+            const id = (document.getElementById('ag-slug').value.trim() || title).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            agendas.push({ id, title, subtitle: document.getElementById('ag-sub').value.trim() || 'Portal Peserta', active: document.getElementById('ag-status').value === 'true', flyer: '' });
+            localStorage.setItem('mutabaah_agendas', JSON.stringify(agendas));
+            document.getElementById('ag-title').value = ''; document.getElementById('ag-slug').value = ''; document.getElementById('ag-sub').value = '';
+            renderAgendas(); showToast('Agenda baru dibuat');
+        }
+        function renderTeachers() {
+            const limit = parseInt(document.getElementById('users-limit').value) || 10;
+            const q = (document.getElementById('users-search').value || '').toLowerCase();
+            const list = teachers.filter(t => JSON.stringify(t).toLowerCase().includes(q));
+            const start = (pageState.users - 1) * limit;
+            const slice = list.slice(start, start + limit);
+            document.getElementById('users-tbody').innerHTML = slice.map((t, i) => `<tr><td class="p-2.5 font-mono text-emerald-600">${esc(t.username)}</td><td class="p-2.5 font-bold">${esc(t.nama)}</td><td class="p-2.5">${esc(t.regu)}</td><td class="p-2.5"><span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 text-[10px] font-bold">${esc((agendas.find(a => a.id === t.agendaId) || agendas[0]).title)}</span></td><td class="p-2.5 text-center whitespace-nowrap"><button onclick="viewDetail('Detail Akun', ${JSON.stringify(t).replace(/"/g,'&quot;')})" class="text-sky-600 mr-2"><i class="fa-solid fa-eye"></i></button><button onclick="teachers.splice(${start + i},1);localStorage.setItem('mutabaah_teachers',JSON.stringify(teachers));renderTeachers();showToast('Akun dihapus')" class="text-rose-600"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada akun</td></tr>';
+            document.getElementById('users-pager').innerHTML = `<span>Menampilkan ${slice.length} dari ${list.length} akun</span><div class="flex gap-1"><button onclick="if(pageState.users>1){pageState.users--;renderTeachers()}" class="px-2 py-1 rounded bg-slate-200 dark:bg-slate-800">Prev</button><button onclick="if(${start + limit}<${list.length}){pageState.users++;renderTeachers()}" class="px-2 py-1 rounded bg-slate-200 dark:bg-slate-800">Next</button></div>`;
+        }
+        function addTeacher() {
+            const u = document.getElementById('u-user').value.trim(), n = document.getElementById('u-nama').value.trim();
+            if (!u || !n) return showToast('Username & nama wajib diisi', 'err');
+            teachers.push({ username: u, nama: n, pass: '123', regu: document.getElementById('u-regu').value.trim() || 'Pembina', kwarda: 'Nasional', agendaId: document.getElementById('u-agenda').value || agendas[0].id });
+            localStorage.setItem('mutabaah_teachers', JSON.stringify(teachers));
+            document.getElementById('u-user').value = ''; document.getElementById('u-nama').value = ''; document.getElementById('u-regu').value = '';
+            renderTeachers(); showToast('Akun Guru / PJ ditambahkan');
+        }
+        function renderRundown() {
+            const rd = JSON.parse(localStorage.getItem(agKey('rundown'))) || { 1: [], 2: [], 3: [], 4: [] };
+            const flat = [1, 2, 3, 4].flatMap(d => (rd[d] || []).map((x, idx) => ({ ...x, day: d, idx })));
+            const q = (document.getElementById('rundown-search').value || '').toLowerCase();
+            const filtered = flat.filter(x => JSON.stringify(x).toLowerCase().includes(q));
+            const limit = parseInt(document.getElementById('rundown-limit').value) || 10;
+            const start = (pageState.rundown - 1) * limit;
+            const slice = filtered.slice(start, start + limit);
+            document.getElementById('rundown-list').innerHTML = slice.map(x => `<div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-3 flex items-center justify-between text-xs"><div><b>H${x.day} • ${esc(x.time)}</b> — ${esc(x.title)} <span class="text-slate-400">(${esc(x.location || 'Utama')})</span></div><button onclick="delRundown(${x.day},${x.idx})" class="text-rose-600"><i class="fa-solid fa-trash"></i></button></div>`).join('') || '<div class="p-4 text-center text-xs text-slate-400">Belum ada jadwal</div>';
+            document.getElementById('rundown-pager').innerHTML = `<span>Menampilkan ${slice.length} dari ${filtered.length} jadwal</span><div class="flex gap-1"><button onclick="if(pageState.rundown>1){pageState.rundown--;renderRundown()}" class="px-2 py-1 rounded bg-slate-200 dark:bg-slate-800">Prev</button><button onclick="if(${start + limit}<${filtered.length}){pageState.rundown++;renderRundown()}" class="px-2 py-1 rounded bg-slate-200 dark:bg-slate-800">Next</button></div>`;
+        }
+        function addRundown() {
+            const rd = JSON.parse(localStorage.getItem(agKey('rundown'))) || { 1: [], 2: [], 3: [], 4: [] };
+            const d = document.getElementById('rd-day').value;
+            rd[d].push({ time: document.getElementById('rd-time').value.trim(), title: document.getElementById('rd-title').value.trim(), location: document.getElementById('rd-loc').value.trim() || 'Utama', status: 'Pending' });
+            localStorage.setItem(agKey('rundown'), JSON.stringify(rd));
+            document.getElementById('rd-time').value = ''; document.getElementById('rd-title').value = ''; document.getElementById('rd-loc').value = '';
+            renderRundown(); showToast('Jadwal ditambahkan');
+        }
+        function delRundown(day, idx) {
+            const rd = JSON.parse(localStorage.getItem(agKey('rundown'))) || { 1: [], 2: [], 3: [], 4: [] };
+            rd[day].splice(idx, 1);
+            localStorage.setItem(agKey('rundown'), JSON.stringify(rd));
+            renderRundown(); showToast('Jadwal dihapus');
+        }
+        function loadCertSettings() {
+            const selId = document.getElementById('cert-agenda-select').value || activeId;
+            const s = JSON.parse(localStorage.getItem(`settings__${selId}`)) || {};
+            document.getElementById('cert-set-title').value = s.brandTitle || 'KEMBARANAS III 2026';
+            document.getElementById('cert-set-prefix').value = s.certPrefix || 'KBN26';
+            document.getElementById('cert-set-pembina').value = s.signPembina || '( Pembina PPIM )';
+            document.getElementById('cert-set-ketua').value = s.signKetua || '( Ketua Panitia )';
+            document.getElementById('cert-set-desc').value = s.certDesc || '';
+            currentCertTemplateData = s.certTemplate || '';
+            const prev = document.getElementById('cert-template-preview');
+            if (currentCertTemplateData) { prev.src = currentCertTemplateData; prev.classList.remove('hidden'); }
+            else { prev.src = ''; prev.classList.add('hidden'); }
+        }
+        function previewCertTemplate(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                currentCertTemplateData = reader.result;
+                const prev = document.getElementById('cert-template-preview');
+                prev.src = currentCertTemplateData; prev.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+        function clearCertTemplate() {
+            currentCertTemplateData = '';
+            document.getElementById('cert-set-template').value = '';
+            const prev = document.getElementById('cert-template-preview');
+            prev.src = ''; prev.classList.add('hidden');
+        }
+        function saveCertSettings() {
+            const selId = document.getElementById('cert-agenda-select').value || activeId;
+            const data = {
+                brandTitle: document.getElementById('cert-set-title').value.trim(),
+                certPrefix: document.getElementById('cert-set-prefix').value.trim(),
+                signPembina: document.getElementById('cert-set-pembina').value.trim(),
+                signKetua: document.getElementById('cert-set-ketua').value.trim(),
+                certDesc: document.getElementById('cert-set-desc').value.trim(),
+                certTemplate: currentCertTemplateData
+            };
+            localStorage.setItem(`settings__${selId}`, JSON.stringify(data));
+            showToast('Pengaturan sertifikat disimpan!');
+        }
+        function saveBC() { localStorage.setItem('mutabaah_broadcast', document.getElementById('bc-input').value.trim()); showToast('Broadcast diperbarui!'); }
+        function toggleLock() {
+            const locked = localStorage.getItem('mutabaah_locked') === '1';
+            localStorage.setItem('mutabaah_locked', locked ? '0' : '1');
+            document.getElementById('lock-btn').innerText = locked ? 'Kunci Form Pengisian' : 'Buka Kunci Form';
+            showToast(locked ? 'Form dibuka kembali' : 'Form dikunci');
+        }
+        function esc(s) { return s ? String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : ''; }
+    </script>
+</body>
+</html>
